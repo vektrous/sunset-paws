@@ -121,7 +121,8 @@ input.f,select.f,textarea.f{width:100%;border:1px solid #e3d5ca;border-radius:12
  #friend{top:auto;bottom:70px;font-size:12px}
  #emotes button{padding:6px 8px;font-size:11px}
 }
-@media (min-width:901px){#chatBtn{display:none}}
+#chat.closed{display:none}
+@media (min-width:901px){body.chatOff #actBtn{right:12px}}
 </style>
 </head>
 <body>
@@ -376,6 +377,12 @@ function genWorld(){
     const k=r<.45?'pine':r<.8?'oak':'birch';
     ents.push({k,x,y,s:R()*9,sz:.85+R()*.4});addObst(x,y,9);
   }
+  // dense tree wall around the edges
+  const edgeTree=(x,y)=>{const tx=Math.floor(x/TS),ty=Math.floor(y/TS);const v=tileAt(tx,ty);if(v===WATER||v===DECK||v===PATH||v===SAND||v===CLIFF||v===VOID)return;
+    const r=R();ents.push({k:r<.6?'pine':'oak',x,y,s:R()*9,sz:1+R()*.35})};
+  for(let row=0;row<3;row++){const off=(row+.5)*TS*.85;
+    for(let x=TS*.3;x<MW*TS;x+=26+R()*10){edgeTree(x+(R()-.5)*8,(MH*TS)-off+(R()-.5)*8);if(x<38*TS||x>51.5*TS)edgeTree(x+(R()-.5)*8,4*TS+off*.6+(R()-.5)*6)}
+    for(let y=4.5*TS;y<MH*TS;y+=24+R()*10){edgeTree(off+(R()-.5)*8,y+(R()-.5)*8);edgeTree(MW*TS-off+(R()-.5)*8,y+(R()-.5)*8)}}
   for(let i=0;i<260;i++){const tx=Math.floor(R()*MW),ty=4+Math.floor(R()*(MH-4));if(tileAt(tx,ty)!==G||clear(tx,ty))continue;
     const x=(tx+R())*TS,y=(ty+R())*TS;const r=R();
     if(r<.35){ents.push({k:'rock',x,y,sz:.7+R()*.7});if(!near[ty*MW+tx])addObst(x,y,9)}
@@ -387,7 +394,7 @@ function genWorld(){
 }
 function blocked(x,y){
   const tx=Math.floor(x/TS),ty=Math.floor(y/TS);
-  if(tx<1||ty<1||tx>=MW-1||ty>=MH-1)return true;
+  if(x<2.6*TS||y<TS||x>(MW-2.6)*TS||y>(MH-3.3)*TS)return true;
   const v=tiles[ty*MW+tx];if(v===WATER||v===CLIFF||v===VOID)return true;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const o=obst.get((ty+dy)*MW+tx+dx);if(o)for(const b of o)if(Math.hypot(b.x-x,b.y-y)<b.r+5)return true}
   return false;
@@ -714,7 +721,7 @@ function doEmote(k){ac();
 function burst(x,y,k){const ch=k==='wave'?['👋']:k==='kiss'?['😘','💋','💗']:['❤️','💕','💖','💗'];for(let i=0;i<(k==='wave'?1:8);i++)parts.push({x:x+(Math.random()-.5)*20,y:y-40,vx:(Math.random()-.5)*60,vy:-40-Math.random()*50,life:1.4,ch:ch[i%ch.length],sz:k==='wave'?24:16})}
 function openPano(on){$('#pano').classList.toggle('hidden',!on);$('#panoUI').classList.toggle('hidden',!on);$('#emotes').classList.toggle('hidden',on);$('#clock').classList.toggle('hidden',on);
   if(on){setState('view');if(innerWidth<=900)openChat(false)}else setState('idle')}
-function openChat(on){chatOpen=on;$('#chat').classList.toggle('closed',!on);if(on){unread=0;updateBadge();markSeen();setTimeout(()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight},30)}}
+function openChat(on){chatOpen=on;$('#chat').classList.toggle('closed',!on);document.body.classList.toggle('chatOff',!on);if(on){unread=0;updateBadge();markSeen();setTimeout(()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight},30)}}
 function updateBadge(){$('#badge').textContent=unread;$('#badge').classList.toggle('hidden',!unread);document.title=unread?`(${unread}) 💌 Sunset Paws`:'Sunset Paws 🐾'}
 
 /* ---------------- places ---------------- */

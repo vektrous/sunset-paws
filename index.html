@@ -2119,7 +2119,7 @@ function sitTable(){if(me.ride!=null)leaveWheel();if(me.scene==='house')exitHous
  me.seat=i;const s=seatPos(i);me.x=s.x;me.y=s.y;me.dir=s.dir;target=null;setState('sit');dirty=true;lastSend=0;sfx.pop();openGP();picUI()}
 function leaveTable(){if(me.seat==null)return;const s=seatPos(me.seat);me.seat=null;me.x=s.x+(s.dir<0?18:-18);me.y=PTY+30;setState('idle');dirty=true;lastSend=0;closeGP();picUI()}
 function tableTick(){if(me.seat!=null){if(me.scene!=='forest'){me.seat=null;closeGP();return}const s=seatPos(me.seat);if(me.x!==s.x||me.y!==s.y){me.x=s.x;me.y=s.y;dirty=true}me.dir=s.dir;if(me.state!=='sit'&&!['dance','love','kiss','wave'].includes(me.state))me.state='sit'}}
-function picUI(){const bar=$('#picBar');const inv=game&&game.st==='play'&&myIdx()>=0&&me.seat==null;const show=me.scene==='forest'&&(nearTable()||me.seat!=null||inv)&&me.ride==null;bar.classList.toggle('hidden',!show);if(!show)return;
+function picUI(){const bar=$('#picBar');const inv=false;const show=me.scene==='forest'&&(nearTable()||me.seat!=null)&&me.ride==null&&!me.kart;bar.classList.toggle('hidden',!show);if(!show)return;
  const a=$('#picSit'),b=$('#picGames');if(me.seat!=null){a.textContent='🚶 '+tt('Stand up','Kalk');b.classList.toggle('hidden',gpOpen);b.textContent='🎲 '+tt('Games','Oyunlar')}
  else{a.textContent=inv&&!nearTable()?'🎲 '+tt('Join the game','Oyuna katıl'):'🧺 '+tt('Sit & play','Otur ve oyna');b.classList.add('hidden')}}
 $('#picSit').onclick=()=>{ac();if(me.seat!=null)leaveTable();else sitTable()};$('#picGames').onclick=()=>{ac();openGP()};
@@ -2509,20 +2509,20 @@ function skyTap(x,y){if(!$('#pano')||$('#pano').classList.contains('hidden'))ret
 const FX=45*TS,FY=41*TS;let party={on:false,t0:0},partyIds=[],pMus=null;
 function nearFire(){return me.scene==='forest'&&Math.hypot(me.x-FX,me.y-FY)<190}
 function partyBeat(){return((Date.now()+(serverOff||0))-(party.t0||0))/1000*2.0}// 120 bpm
-function partyUI(){const bar=$('#partyBar');const own=isOwnerCat(me);const far=me.scene!=='forest'||Math.hypot(me.x-FX,me.y-FY)>420;const kit=nearKitchen(),nf=nearFire();
- const show=me.ride==null&&me.seat==null&&((nf&&(own||party.on||true))||(party.on&&far&&!kit)||kit);bar.classList.toggle('hidden',!show);if(!show)return;
- const a=$('#partyGo'),b=$('#partyCtl'),ck=$('#cookBtn');ck.classList.toggle('hidden',!kit);ck.textContent='🍳 '+tt('Cook','Yemek yap');
- if(party.on&&far&&!kit){a.classList.remove('hidden');a.textContent='🪩 '+tt('Go to the dance party','Dans partisine git');b.classList.add('hidden');return}
+function partyUI(){const bar=$('#partyBar');const own=isOwnerCat(me);const kit=nearKitchen(),nf=nearFire();
+ const show=me.ride==null&&me.seat==null&&!me.kart&&(nf||kit);bar.classList.toggle('hidden',!show);if(!show)return;
+ const a=$('#partyGo'),b=$('#partyCtl'),ck=$('#cookBtn');ck.classList.remove('hidden');ck.textContent='🍳 '+tt('Cook','Yemek yap');
  if(kit){a.classList.add('hidden');b.classList.add('hidden');return}
  a.classList.toggle('hidden',!party.on);a.textContent=me.state==='dance'?'🛑 '+tt('Stop dancing','Dansı bırak'):'💃 '+tt('Dance!','Dans et!');
  b.classList.toggle('hidden',!own);b.textContent=party.on?'⏹ '+tt('End party','Partiyi bitir'):'🪩 '+tt('Dance party','Dans partisi')}
 $('#cookBtn').onclick=()=>{ac();openCook()};
 $('#partyCtl').onclick=()=>{ac();if(!roomRef||!isOwnerCat(me))return;if(party.on)roomRef.child('party').set({on:false,t0:0});else{roomRef.child('party').set({on:true,t0:firebase.database.ServerValue.TIMESTAMP});setState('dance')}};
-$('#partyGo').onclick=()=>{ac();const far=me.scene!=='forest'||Math.hypot(me.x-FX,me.y-FY)>420;if(far){if(me.seat!=null)leaveTable();if(me.scene==='house')exitHouse();if(me.ride!=null)leaveWheel();me.x=FX+(Math.random()-.5)*80;me.y=FY+70;target=null;dirty=true;lastSend=0;setState('dance');return}setState(me.state==='dance'?'idle':'dance');partyUI()};
+$('#partyGo').onclick=()=>{ac();const far=false;if(far){if(me.seat!=null)leaveTable();if(me.scene==='house')exitHouse();if(me.ride!=null)leaveWheel();me.x=FX+(Math.random()-.5)*80;me.y=FY+70;target=null;dirty=true;lastSend=0;setState('dance');return}setState(me.state==='dance'?'idle':'dance');partyUI()};
 function pickPartyAnimals(){partyIds=[];const c=animals.filter(a=>!['owl','duck','duckling','turtle','beaver','frog'].includes(a.k)).map(a=>({a,d:Math.hypot(a.x-FX,a.y-FY)})).sort((x,y)=>x.d-y.d).slice(0,18);
  c.forEach((o,i)=>{const a=o.a;a.pslot=i;const ring=i<8?0:1,n=ring?10:8,k=ring?i-8:i,ang=k/n*Math.PI*2+(ring?.3:0),rad=ring?205:135;a.px=FX+Math.cos(ang)*rad*1.15;a.py=FY+16+Math.sin(ang)*rad*.62;partyIds.push(a)})}
 function endPartyAnimals(){for(const a of partyIds){a.pslot=null;a.st='idle';a.t=1+Math.random()*3;a.z=0}partyIds=[]}
-function partyAnimal(a,dt,tm){const dx=a.px-a.x,dy=a.py-a.y,d=Math.hypot(dx,dy);
+const PARTY_LEN=300;function partyAge(){return((Date.now()+(serverOff||0))-(party.t0||0))/1000}
+function partyAnimal(a,dt,tm){if(partyAge()>PARTY_LEN+a.pslot*1.4){a.pslot=null;a.st='walk';const ang=Math.atan2(a.y-FY,a.x-FX);a.tx=a.x+Math.cos(ang)*(400+Math.random()*300);a.ty=a.y+Math.sin(ang)*(300+Math.random()*200);a.hx=a.tx;a.hy=a.ty;a.z=0;a.t=0;return}const dx=a.px-a.x,dy=a.py-a.y,d=Math.hypot(dx,dy);
  if(d>6){const s=Math.min(d,150*dt);a.x+=dx/d*s;a.y+=dy/d*s;a.dir=dx<0?-1:1;a.st='hop';a.ph=(a.ph||0)+dt*8;a.z=Math.abs(Math.sin(a.ph))*5;return}
  const b=partyBeat()+a.pslot*.13,ph=b%1;a.st='hop';a.z=Math.abs(Math.sin(ph*Math.PI))*(a.k==='bear'||a.k==='deer'?6:10);a.dir=(Math.floor(b/2)+a.pslot)%2?1:-1;
  if(Math.random()<dt*.5)parts.push({x:a.x,y:a.y-34,vx:(Math.random()-.5)*20,vy:-30,life:1.1,ch:['🎵','🎶','✨','💕'][Math.floor(Math.random()*4)],sz:11})}
@@ -2541,7 +2541,7 @@ function drawPartyFx(tm){if(!party.on||me.scene!=='forest')return;const[px,py]=s
  cx.restore()}
 /* tiny synth: four-on-the-floor + bass + sparkly arps */
 function partyMusic(){const a=AC;if(!party.on||!a||!$('#soundIn').checked||me.scene!=='forest'||document.hidden){return}
- const dist=Math.hypot(me.x-FX,me.y-FY);const vol=clamp(1-(dist-150)/650,0,1)*.55;if(vol<=.01)return;
+ const dist=Math.hypot(me.x-FX,me.y-FY);const vol=clamp(1-(dist-150)/650,0,1)*.55*clamp((PARTY_LEN+25-partyAge())/25,0,1);if(vol<=.01)return;
  if(!pMus){pMus={next:0,master:a.createGain()};pMus.master.connect(a.destination)}pMus.master.gain.setTargetAtTime(vol,a.currentTime,.3);
  const spb=.125,startMs=party.t0||0;const nowBeat=((Date.now()+(serverOff||0))-startMs)/1000/spb;// 16th-ish steps (8 per bar of 4 beats at 120bpm -> step=.25s)
  let step=Math.max(pMus.next,Math.floor(nowBeat)+1);const ahead=nowBeat+1.6;
@@ -2559,7 +2559,7 @@ function partyMusic(){const a=AC;if(!party.on||!a||!$('#soundIn').checked||me.sc
 function setupParty(){roomRef.child('party').on('value',s=>{const p=s.val()||{on:false,t0:0};const was=party.on;party=p;
  if(p.on&&!was){pickPartyAnimals();if(pMus)pMus.next=0;if(nearFire()||Math.hypot(me.x-FX,me.y-FY)<420)setState('dance');else if(!isOwnerCat(me)){sfx.chime();toast('🪩 '+tt('Dance party at the campfire!','Kamp ateşinde dans partisi!'))}}
  if(!p.on&&was){endPartyAnimals();if(me.state==='dance')setState('idle');if(pMus){try{pMus.master.gain.setTargetAtTime(0,AC.currentTime,.2)}catch(e){}pMus=null}}partyUI()})}
-setInterval(()=>{partyUI();partyMusic()},400);
+setInterval(()=>{partyUI();partyMusic();if(party.on&&party.t0&&partyAge()>PARTY_LEN+30&&isOwnerCat(me)&&roomRef)roomRef.child('party').set({on:false,t0:0});if(party.on&&me.state==='dance'&&partyAge()>PARTY_LEN+3&&partyAge()<PARTY_LEN+4)toast('🌙 '+tt('The animals are heading home…','Hayvanlar evlerine dönüyor…'))},400);
 
 /* ================= COOKING ================= */
 const FISHIDS=['minnow','perch','catfish','trout','sunset','koi'];

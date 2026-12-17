@@ -134,7 +134,6 @@ input.f,select.f,textarea.f{width:100%;border:1px solid #e3d5ca;border-radius:12
 .ckBtns{display:flex;flex-direction:column;gap:7px}.ckBtns button{border:0;border-radius:14px;padding:11px;font-weight:900;font-size:15px;color:#fff;background:linear-gradient(135deg,#ff8fb1,#e5484d)}.ckBtns button:nth-child(2){background:linear-gradient(135deg,#9b6bff,#6a5acd)}.ckBtns button:nth-child(3){background:#eadde6;color:#4a3346}.ckBtns button:disabled{opacity:.4}
 #picBar{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;display:flex;gap:8px;z-index:13}#picBar button{border:0;border-radius:16px;padding:11px 16px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff9f43,#e5484d);box-shadow:0 4px 14px rgba(0,0,0,.3)}#picBar #picGames{background:linear-gradient(135deg,#6bcf7f,#2fa86a)}
 @media (max-width:900px){#picBar{bottom:118px}}
-@media (min-width:901px){#gp{left:12px;transform:none;top:96px;max-height:calc(100vh - 190px)}}
 #gp{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);width:min(430px,calc(100vw - 16px));max-height:calc(100dvh - 140px);overflow:auto;z-index:16;padding:10px 12px 12px;font-family:Nunito,sans-serif}
 .gpTop{display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:18px;color:#5a3d55;margin-bottom:6px}.gpTop button{border:0;background:#eadde6;border-radius:10px;width:34px;height:34px;font-weight:900;font-size:15px}
 .gpSub{font-weight:800;color:#8a6f86;margin:4px 0 8px}.gpList{display:flex;flex-direction:column;gap:6px}.gpRow{display:flex;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:7px 8px}.gpN{flex:1;font-weight:900;font-size:16px;color:#4a3346}
@@ -175,6 +174,7 @@ body.gpOn #joy{display:none!important}
 .sea{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:#2a5fb8;padding:4px;border-radius:12px;margin:0 auto}.sea.big{width:min(300px,82vw,calc(100dvh - 400px))}.sea.small{width:min(170px,46vw)}
 .sea button,.sea i{aspect-ratio:1;border:0;border-radius:5px;background:linear-gradient(180deg,#5d9cf0,#3b78d8);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:min(18px,4.5vw);color:#fff;padding:0}
 .sea.small i{font-size:10px}.sea button.hit,.sea i.hit{background:#ff8a5a}.sea button.sunk{background:#c0392b}.sea button.miss,.sea i.miss{background:#9cc3f5;color:#2a5fb8;font-weight:900}.sea i.ship{background:#6a6774}.sea i.ship.hit{background:#e5484d}.sea .lst{box-shadow:0 0 0 2px #ffd23f}
+@media (min-width:901px){#gp{left:12px;transform:none;top:96px;max-height:calc(100vh - 190px)}}
 #pubTyping{font-size:12px;font-style:italic;color:#8a6f86;padding:0 12px;height:0;overflow:hidden;transition:height .2s}#pubTyping.on{height:18px}
 #wheelBar{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;display:flex;gap:8px;z-index:13}#wheelBar button{border:0;border-radius:16px;padding:11px 16px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8fb1,#9b6bff);box-shadow:0 4px 14px rgba(0,0,0,.3)}#wheelBar #wCtl{background:linear-gradient(135deg,#ffd23f,#ff9f43);color:#3a2a3f}
 @media (max-width:900px){#wheelBar{bottom:118px}}
@@ -2239,9 +2239,11 @@ function statusLine(g){const mi=myIdx(g);if(g.st==='over'){if(g.win===2)return'�
 function renderGP(){if(!gpOpen)return;const body=$('#gpBody');const g=game,mi=myIdx();
  if(gpView==='lobby'||!g||mi<0){$('#gpTitle').textContent='🧺 '+tt('Picnic Games','Piknik Oyunları');const o=other();const fr=o&&o.online;
   let h=`<div class="gpSub">${tt('Pick a game','Bir oyun seç')}</div><div class="gpList">`;for(const k of['uno','memory','ship','chess','c4','checkers','ttt'])h+=`<div class="gpRow"><div class="gpN">${gName(k)}</div><button data-k="${k}" data-b="0" ${fr?'':'disabled'}>🐾 ${tt('With friend','Arkadaşla')}</button><button data-k="${k}" data-b="1" class="bot">🐈‍⬛ ${tt('Practice','Antrenman')}</button></div>`;
+  h+=`<div class="gpRow"><div class="gpN">🍳 ${tt('Cooking','Yemek yap')}</div><button id="gpCook" class="bot" style="background:linear-gradient(135deg,#ff9f43,#e5484d)">🥄 ${tt('Cook','Pişir')}</button></div>`;
   h+='</div>';if(!fr)h+=`<div class="gpNote">${tt('Your friend is offline — you can practice with the Black Cat!','Arkadaşın çevrimdışı — Kara Kedi ile antrenman yapabilirsin!')}</div>`;
   if(g&&g.st==='play'&&mi>=0)h+=`<button class="gpWide" id="gpResume">▶ ${tt('Back to','Geri dön:')} ${gName(g.type)}</button>`;
   body.innerHTML=h;body.querySelectorAll('.gpRow button').forEach(b=>b.onclick=()=>{ac();if(g&&g.st==='play'&&mi>=0&&!isBotGame(g)&&!confirm(tt('End the current game and start a new one?','Mevcut oyunu bitirip yenisine başlansın mı?')))return;newGame(b.dataset.k,b.dataset.b==='1')});
+  const gc=$('#gpCook');if(gc)gc.onclick=()=>{ac();openCook()};
   const rs=$('#gpResume');if(rs)rs.onclick=()=>{gpView='play';renderGP()};return}
  $('#gpTitle').textContent=gName(g.type);
  let h=`<div class="gpVs"><span class="${g.turn===mi&&g.st==='play'?'on':''}">🐱 ${tt('You','Sen')}</span><b>vs</b><span class="${g.turn!==mi&&g.st==='play'?'on':''}">${oppLabel(g)}</span></div><div class="gpStat ${g.st==='over'?'over':''}">${statusLine(g)}</div><div id="gpBoard"></div><div class="gpBtns">`;
@@ -2509,7 +2511,7 @@ function nearFire(){return me.scene==='forest'&&Math.hypot(me.x-FX,me.y-FY)<190}
 function partyBeat(){return((Date.now()+(serverOff||0))-(party.t0||0))/1000*2.0}// 120 bpm
 function partyUI(){const bar=$('#partyBar');const own=isOwnerCat(me);const far=me.scene!=='forest'||Math.hypot(me.x-FX,me.y-FY)>420;const kit=nearKitchen(),nf=nearFire();
  const show=me.ride==null&&me.seat==null&&((nf&&(own||party.on||true))||(party.on&&far&&!kit)||kit);bar.classList.toggle('hidden',!show);if(!show)return;
- const a=$('#partyGo'),b=$('#partyCtl'),ck=$('#cookBtn');ck.classList.toggle('hidden',!(nf||kit));ck.textContent='🍳 '+tt('Cook','Yemek yap');
+ const a=$('#partyGo'),b=$('#partyCtl'),ck=$('#cookBtn');ck.classList.toggle('hidden',!kit);ck.textContent='🍳 '+tt('Cook','Yemek yap');
  if(party.on&&far&&!kit){a.classList.remove('hidden');a.textContent='🪩 '+tt('Go to the dance party','Dans partisine git');b.classList.add('hidden');return}
  if(kit){a.classList.add('hidden');b.classList.add('hidden');return}
  a.classList.toggle('hidden',!party.on);a.textContent=me.state==='dance'?'🛑 '+tt('Stop dancing','Dansı bırak'):'💃 '+tt('Dance!','Dans et!');

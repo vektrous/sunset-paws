@@ -2065,18 +2065,21 @@ function drawWheel(c,e,tm){const ang=wheelAngle(),lit=nightK>.2;
  c.fillStyle='#ffd23f';c.beginPath();c.arc(WX,WCY,10,0,7);c.fill();c.fillStyle='#e0a800';c.beginPath();c.arc(WX,WCY,4,0,7);c.fill();
  const cols=['#e5484d','#4d96ff','#ffd23f','#6bcf7f','#9b6bff','#ff8fb1','#ffb347','#4dd0c8'];
  for(let i=0;i<WN;i++){const p=cabinPos(i,ang);c.strokeStyle='#5a4a6a';c.lineWidth=2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x,p.y+8);c.stroke();
-  c.fillStyle=cols[i];rr(c,p.x-26,p.y+6,52,10,5);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(p.x-24,p.y+16,48,16);c.fillStyle=cols[i];rr(c,p.x-26,p.y+28,52,13,5);c.fillStyle='rgba(255,255,255,.5)';c.fillRect(p.x-22,p.y+31,44,2)}
+  c.fillStyle=cols[i];rr(c,p.x-40,p.y+6,80,10,5);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(p.x-38,p.y+16,76,16);c.fillStyle=cols[i];rr(c,p.x-40,p.y+28,80,13,5);c.fillStyle='rgba(255,255,255,.5)';c.fillRect(p.x-36,p.y+31,72,2)}
  c.fillStyle='#8a5c38';rr(c,WX-34,WY-10,68,12,4);c.fillStyle='#ffd23f';c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🎡',WX,WY-4)}
-function riderPos(cab){const p=cabinPos(cab,wheelAngle());return{x:p.x,y:p.y+30}}
+function cabMate2(cab,ex){for(const k in players){if(k===uid||k===ex)continue;const q=players[k];if(q.online&&q.ride===cab)return true}return false}
+function cabMate(cab){for(const k in players){if(k===uid)continue;const q=players[k];if(q.online&&q.ride===cab&&q.scene==='forest')return k}return null}
+function riderPos(cab){const p=cabinPos(cab,wheelAngle());const m=cabMate(cab);if(m){const left=uid<m;return{x:p.x+(left?-17:17),y:p.y+30,dir:left?1:-1}}return{x:p.x,y:p.y+30}}
 function nearWheel(){return me.scene==='forest'&&Math.hypot(me.x-WX,me.y-WY)<170}
 function boardWheel(){const ang=wheelAngle();let best=0,bd=1e9;for(let i=0;i<WN;i++){const a=((ang+i*Math.PI*2/WN)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),d=Math.abs(a-Math.PI/2);if(d<bd){bd=d;best=i}}
+ for(const k in players){const q=players[k];if(k!==uid&&q.online&&q.ride!=null&&q.scene==='forest'&&!cabMate2(q.ride,k)){best=q.ride;break}}
  cancelFish();me.ride=best;target=null;setState('sit');dirty=true;sfx.pop();if(playerRef)playerRef.update({ride:best});wheelUI()}
 function leaveWheel(){me.ride=null;me.x=WX+(Math.random()-.5)*40;me.y=WY+46;setState('idle');dirty=true;if(playerRef)playerRef.update({ride:null});wheelUI()}
 function wheelUI(){const bar=$('#wheelBar');const show=nearWheel()||me.ride!=null;bar.classList.toggle('hidden',!show);if(!show)return;
  $('#rideBtn').textContent=me.ride!=null?'🚪 '+t('offA'):'🎡 '+t('rideA');const own=isOwnerCat(me);$('#wCtl').classList.toggle('hidden',!own);$('#wCtl').textContent=wheel.on?'⏸ '+t('wStop'):'▶ '+t('wStart')}
 function setupWheel(){roomRef.child('wheel').on('value',s=>{wheel=s.val()||{on:false,t0:0,a0:0};wheelUI()})}
 function wheelToggle(){if(!roomRef||!isOwnerCat(me))return;const a=wheelAngle()%(Math.PI*2);roomRef.child('wheel').set(wheel.on?{on:false,a0:a,t0:0}:{on:true,a0:a,t0:firebase.database.ServerValue.TIMESTAMP});sfx.chime()}
-let wTick=0;function wheelTick(){tableTick();if(me.ride!=null){if(me.scene!=='forest'){me.ride=null;return}const p=riderPos(me.ride);me.x=p.x;me.y=p.y;if(me.state!=='sit')me.state='sit';dirty=true}
+let wTick=0;function wheelTick(){tableTick();if(me.ride!=null){if(me.scene!=='forest'){me.ride=null;return}const p=riderPos(me.ride);me.x=p.x;me.y=p.y;if(p.dir)me.dir=p.dir;if(me.state!=='sit')me.state='sit';dirty=true}
  if(performance.now()-wTick>300){wTick=performance.now();wheelUI()}}
 
 $('#rideBtn').onclick=()=>{ac();if(me.ride!=null)leaveWheel();else boardWheel()};$('#wCtl').onclick=()=>wheelToggle();
@@ -2239,7 +2242,6 @@ function statusLine(g){const mi=myIdx(g);if(g.st==='over'){if(g.win===2)return'�
 function renderGP(){if(!gpOpen)return;const body=$('#gpBody');const g=game,mi=myIdx();
  if(gpView==='lobby'||!g||mi<0){$('#gpTitle').textContent='🧺 '+tt('Picnic Games','Piknik Oyunları');const o=other();const fr=o&&o.online;
   let h=`<div class="gpSub">${tt('Pick a game','Bir oyun seç')}</div><div class="gpList">`;for(const k of['uno','memory','ship','chess','c4','checkers','ttt'])h+=`<div class="gpRow"><div class="gpN">${gName(k)}</div><button data-k="${k}" data-b="0" ${fr?'':'disabled'}>🐾 ${tt('With friend','Arkadaşla')}</button><button data-k="${k}" data-b="1" class="bot">🐈‍⬛ ${tt('Practice','Antrenman')}</button></div>`;
-  h+=`<div class="gpRow"><div class="gpN">🍳 ${tt('Cooking','Yemek yap')}</div><button id="gpCook" class="bot" style="background:linear-gradient(135deg,#ff9f43,#e5484d)">🥄 ${tt('Cook','Pişir')}</button></div>`;
   h+='</div>';if(!fr)h+=`<div class="gpNote">${tt('Your friend is offline — you can practice with the Black Cat!','Arkadaşın çevrimdışı — Kara Kedi ile antrenman yapabilirsin!')}</div>`;
   if(g&&g.st==='play'&&mi>=0)h+=`<button class="gpWide" id="gpResume">▶ ${tt('Back to','Geri dön:')} ${gName(g.type)}</button>`;
   body.innerHTML=h;body.querySelectorAll('.gpRow button').forEach(b=>b.onclick=()=>{ac();if(g&&g.st==='play'&&mi>=0&&!isBotGame(g)&&!confirm(tt('End the current game and start a new one?','Mevcut oyunu bitirip yenisine başlansın mı?')))return;newGame(b.dataset.k,b.dataset.b==='1')});

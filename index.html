@@ -122,6 +122,9 @@ input.f,select.f,textarea.f{width:100%;border:1px solid #e3d5ca;border-radius:12
  #friend{top:auto;bottom:70px;font-size:12px}
  #emotes button{padding:6px 8px;font-size:11px}
 }
+#joy{position:fixed;left:16px;bottom:128px;width:116px;height:116px;border-radius:50%;background:rgba(255,248,240,.3);border:2px solid rgba(255,255,255,.65);z-index:12;touch-action:none;display:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#joy .knob{position:absolute;left:37px;top:37px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none}
+body.touch #joy{display:block}body.pano #joy,body.deco #joy{display:none!important}
 #chat.closed{display:none}
 #chat{z-index:25}#topRight{z-index:24}
 body.pano #chat,body.pano #pub{height:40%}
@@ -156,6 +159,7 @@ body.pano #chat,body.pano #pub{height:40%}
   </div>
   <div id="places" class="card hidden"></div>
   <div id="emotes"></div>
+  <div id="joy"><div class="knob"></div></div>
   <button id="actBtn" class="hidden"></button>
   <div id="houseBar" class="hidden"><button id="decoBtn"></button><span id="roomBar" style="display:flex;gap:3px"></span><button id="exitBtn"></button></div>
   <div id="decoPanel" class="card hidden"><div id="dTabs" class="tabs"></div><div id="dGrid" class="wGrid"></div></div>
@@ -552,7 +556,7 @@ const bubbles={};const parts=[];let target=null;const keys={};let dirty=true,las
 let chatOpen=false,unread=0,otherSeen=0,mySeenSent=0;
 let shake=0;let notifiedSunset='';
 
-const other=()=>{for(const k in players)if(k!==uid)return Object.assign({uid:k},players[k]);return null};
+const other=()=>{let best=null;for(const k in players){if(k===uid)continue;const p=players[k];if(profile&&p.name===profile.name)continue;const c=Object.assign({uid:k},p);if(!best||(c.online&&!best.online)||(!!c.online===!!best.online&&(c.lastSeen||0)>(best.lastSeen||0)))best=c}return best};
 
 /* ---------------- canvas ---------------- */
 const cv=$('#game'),cx=cv.getContext('2d');const lightC=document.createElement('canvas'),lx=lightC.getContext('2d');
@@ -579,7 +583,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 function update(dt,tm){
-  let mx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0),my=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
+  let mx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0),my=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);if(joy.on&&(joy.x||joy.y)){mx=joy.x;my=joy.y}
   if(mx||my)target=null;else if(target){const dx=target.x-me.x,dy=target.y-me.y,d=Math.hypot(dx,dy);if(d<5)target=null;else{mx=dx/d;my=dy/d}}
   if(mx||my){const l=Math.hypot(mx,my);mx/=l;my/=l;const sp=150*dt;let moved=false;
     const nx=me.x+mx*sp;if(!blockedAt(nx,me.y)){me.x=nx;moved=true}
@@ -745,7 +749,7 @@ function drawPano(tm){
     const bx2=x+(cats.length===2?(i?1:-1)*40*s3:0),by2=y-110*s3-(cats.length===2&&i&&W<600?48:0);
     
     c.font='800 13px Nunito,system-ui';c.textAlign='center';c.fillStyle='#fff';const hi=HAT_ICON[(ct.p.outfit||{}).hat];if(hi){const s2=Math.min(W,H)/320;c.font=(28*s2|0)+'px serif';c.fillText(hi,x,y-80*s2)}});
-  {const s0=Math.min(W,H)/320,oi=cats.findIndex(ct=>(ct.p===me?uid:ct.p.uid)===ownerUid);
+  {const s0=Math.min(W,H)/320,oi=cats.findIndex(ct=>isOwnerCat(ct.p));
    if(oi>=0){const cxO=W/2+(cats.length===1?0:(oi?21:-21)*s0),side=(cats.length===2&&oi===1)?1:-1,bx=cxO+side*46*s0,by=dk+6;
     backCat(c,bx,by,s0*.6,COLORS[1],side>0,tm,2);panoHits.bc={x:bx,y:by-30*s0,r:34*s0};if(performance.now()-bc.meowT<2600)drawBubble(bx,by-70*s0,'Meow! 🐾',c)}}
   if(cats.length===2){c.font='26px serif';c.textAlign='center';c.fillText('💞',W/2,dk-Math.min(W,H)*.32+Math.sin(tm*2)*5)}
@@ -896,7 +900,7 @@ async function connect(){
   roomRef.child('players').on('value',s=>{const v=s.val()||{};
     for(const k in players)if(!v[k])delete players[k];
     for(const k in v){if(k===uid)continue;const p=v[k];players[k]=p;
-      if(!first&&p.online&&!prevOn[k]){sfx.chime();toast(t('friendOn'));notify(t('friendOn'))}
+      if(!first&&p.online&&!prevOn[k]&&p.name!==profile.name){sfx.chime();toast(t('friendOn'));notify(t('friendOn'))}
       if(first&&p.online)toast(t('friendOn'));
       if(!first&&p.state==='view'&&prevOn[k]&&players[k]._lastState!=='view')toast(t('watchingG'));
       p._lastState=p.state;
@@ -1141,7 +1145,7 @@ function blockedAt(x,y){if(me.scene==='house')return x<14||x>546||y<132||y>436;r
 function sceneChecks(){if(!profile)return;if(me.scene==='forest'){if(Math.abs(me.x-HX)<20&&me.y<HY+6&&me.y>HY-30)enterHouse()}else if(me.y>=428&&Math.abs(me.x-280)<34)exitHouse()}
 function enterHouse(){cancelFish();me.scene='house';me.room='living';me.x=280;me.y=396;target=null;parts.length=0;dirty=true;lastSend=0;setState('idle');houseUI();updateAct()}
 function exitHouse(){me.scene='forest';me.x=HX;me.y=HY+46;target=null;parts.length=0;decorating=false;placing=null;selItem=null;dirty=true;lastSend=0;setState('idle');houseUI()}
-function houseUI(){const inH=me.scene==='house';$('#houseBar').classList.toggle('hidden',!inH);$('#decoPanel').classList.toggle('hidden',!(inH&&decorating));
+function houseUI(){const inH=me.scene==='house';document.body.classList.toggle('deco',inH&&decorating);$('#houseBar').classList.toggle('hidden',!inH);$('#decoPanel').classList.toggle('hidden',!(inH&&decorating));
  $('#itemBar').classList.toggle('hidden',!(inH&&decorating&&selItem));$('#placeHint').classList.toggle('hidden',!(inH&&decorating&&placing));$('#emotes').classList.toggle('hidden',inH&&decorating);
  $('#decoBtn').textContent=decorating?'✅ '+t('doneD'):'🛋️ '+t('decorate');$('#exitBtn').textContent='🚪 '+t('exitHome');buildRoomBar();$('#placeHint').textContent=t('tapPlace');if(inH&&decorating)renderDeco()}
 
@@ -1587,9 +1591,16 @@ $('#pubIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter
 
 /* ---- black cat: follows the room's creator, meows on every new message ---- */
 const bc={x:0,y:0,dir:1,state:'sit',color:1,seed:3,scene:'forest',meowT:-1e9,on:false};let ownerUid=null,lastMeTap=0;
-function blackCatTick(dt){let o=null;
- if(ownerUid===uid)o={x:me.x,y:me.y,dir:me.dir,scene:me.scene,room:me.room||'living',online:true};
- else if(ownerUid&&players[ownerUid]&&disp[ownerUid])o={x:disp[ownerUid].x,y:disp[ownerUid].y,dir:players[ownerUid].dir||1,scene:players[ownerUid].scene||'forest',room:players[ownerUid].room||'living',online:players[ownerUid].online};
+let ownerName=null;
+function ownerNameNow(){return ownerName||(ownerUid&&players[ownerUid]&&players[ownerUid].name)||(ownerUid===uid&&profile?profile.name:null)}
+function isOwnerCat(p){const on=ownerNameNow();if(p===me)return ownerUid===uid||(!!on&&!!profile&&profile.name===on);return p.uid===ownerUid||(!!on&&p.name===on)}
+function ownerTarget(){const on=ownerNameNow();const mine=()=>({x:me.x,y:me.y,dir:me.dir,scene:me.scene,room:me.room||'living',online:true});
+ const of=k=>({x:disp[k].x,y:disp[k].y,dir:players[k].dir||1,scene:players[k].scene||'forest',room:players[k].room||'living',online:true});
+ if(ownerUid===uid)return mine();
+ if(ownerUid&&players[ownerUid]&&players[ownerUid].online&&disp[ownerUid])return of(ownerUid);
+ if(on){if(profile&&profile.name===on)return mine();for(const k in players){const p=players[k];if(k!==uid&&p.online&&p.name===on&&disp[k])return of(k)}}
+ return null}
+function blackCatTick(dt){const o=ownerTarget();
  if(!o||!o.online){bc.on=false;return}
  const tx=o.x-o.dir*38,ty=o.y+12;
  if(!bc.on||bc.scene!==o.scene||bc.room!==o.room||Math.hypot(tx-bc.x,ty-bc.y)>500){bc.x=tx;bc.y=ty;bc.scene=o.scene;bc.room=o.room}bc.on=true;
@@ -1601,8 +1612,8 @@ function blackMeow(){bc.meowT=performance.now();sfx.meow();if(bcVisible())parts.
 function drawBlackMeow(){if(!bcVisible()||performance.now()-bc.meowT>2600)return;const [px,py]=screenPos(bc.x,bc.y);drawBubble(px,py-40*Z,'Meow! 🐾')}
 function tapCats(x,y){if(bcVisible()&&Math.hypot(bc.x-x,bc.y-14-y)<34){openChat(true);return true}
  if(Math.hypot(me.x-x,me.y-18-y)<26){const n=performance.now();if(n-lastMeTap<450){openChat(true);lastMeTap=0;return true}lastMeTap=n}return false}
-function setupPrivacy(){roomRef.child('owner').transaction(v=>v||uid);roomRef.child('owner').on('value',s=>{ownerUid=s.val()})}
-$('#claimCat').onclick=()=>{if(roomRef){roomRef.child('owner').set(uid);toast('🐈‍⬛ ✓')}};
+function setupPrivacy(){roomRef.child('owner').transaction(v=>v||uid);roomRef.child('owner').on('value',s=>{ownerUid=s.val();if(ownerUid===uid&&profile)roomRef.child('ownerName').set(profile.name)});roomRef.child('ownerName').on('value',s=>{ownerName=s.val()})}
+$('#claimCat').onclick=()=>{if(roomRef){roomRef.child('owner').set(uid);roomRef.child('ownerName').set(profile.name);toast('🐈‍⬛ ✓')}};
 
 /* =================== TREASURE HUNT =================== */
 Object.assign(L.en,{digA:'Dig',chestA:'Open chest',found:'You found',chestEmpty:'This chest is empty — come back later!'});
@@ -1812,6 +1823,14 @@ function drawHouseType(c,e,tm,ty){const x=e.x,y=e.y,lit=nightK>.15,win=lit?'#ffd
 /* -- more little things to gather -- */
 [{id:'acorn',e:'🌰',n:['Acorn','Palamut']},{id:'pinecone',e:'🌲',n:['Pinecone','Çam kozalağı']},{id:'leaf',e:'🍂',n:['Autumn leaf','Sonbahar yaprağı']},{id:'pebble',e:'🪨',n:['Smooth pebble','Pürüzsüz çakıl']},{id:'stick',e:'🪵',n:['Stick','Çubuk']},{id:'snail',e:'🐌',n:['Snail','Salyangoz']}].forEach(i=>{GATHER.push(i);ITEMS[i.id]=i});
 
+const joy={on:false,x:0,y:0,id:null};
+if(('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+(()=>{const el=$('#joy'),kn=el.querySelector('.knob'),R=40;
+ const set=e=>{const r=el.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}kn.style.transform=`translate(${dx}px,${dy}px)`;const m=Math.hypot(dx,dy)/R;joy.x=m>.2?dx/R:0;joy.y=m>.2?dy/R:0};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ac();target=null;joy.on=true;joy.id=e.pointerId;try{el.setPointerCapture(e.pointerId)}catch(_){}set(e)});
+ el.addEventListener('pointermove',e=>{if(joy.on&&e.pointerId===joy.id)set(e)});
+ const end=e=>{if(e.pointerId!==joy.id)return;joy.on=false;joy.x=joy.y=0;kn.style.transform=''};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)})();
 genWorld();spawnAnimals();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();resize();boot();requestAnimationFrame(frame);
 </script>
 </body>

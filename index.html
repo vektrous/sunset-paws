@@ -656,8 +656,8 @@ function drawLabels(tm){
     cx.font='800 12px Nunito,system-ui,sans-serif';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.55)';cx.fillStyle=isMe?'#ffe7a3':'#ffc2d4';
     
     const b=bubbles[isMe?uid:p.uid];
-    if(chatOpen&&b&&performance.now()-b.t<7000){drawBubble(px,top-14,b.text)}
-    else if(chatOpen&&!isMe&&p.typing){drawBubble(px,top-14,'•'.repeat(1+Math.floor(tm*3)%3))}
+    
+    
     if(p.state==='sleep'){cx.font='16px serif';cx.fillStyle='#fff';cx.fillText('z',px+18+Math.sin(tm*2)*3,top-10-(tm*12%20))}};
   label(me.x,me.y,Object.assign({},me,{name:profile.name}),true);
   for(const k in players)if(k!==uid&&players[k].online&&disp[k]&&sameScene(players[k]))label(disp[k].x,disp[k].y,Object.assign({uid:k},players[k]),false);
@@ -727,7 +727,7 @@ function drawPano(tm){
     c.fillStyle='rgba(0,0,30,'+sky.dark*.5+')';c.beginPath();c.ellipse(0,-26,22,26,0,0,7);c.arc(0,-62,17,0,7);c.fill();c.restore();
     c.font='800 13px Nunito,system-ui';c.textAlign='center';c.fillStyle='#fff';const bu=ct.p===me?bubbles[uid]:bubbles[ct.p.uid];const s3=Math.min(W,H)/320;
     const bx2=x+(cats.length===2?(i?1:-1)*40*s3:0),by2=y-110*s3-(cats.length===2&&i&&W<600?48:0);
-    if(chatOpen&&bu&&performance.now()-bu.t<9000)drawBubble(bx2,by2,bu.text,c);else if(chatOpen&&ct.p!==me&&ct.p.typing)drawBubble(bx2,by2,'•'.repeat(1+Math.floor(tm*3)%3),c);
+    
     c.font='800 13px Nunito,system-ui';c.textAlign='center';c.fillStyle='#fff';const hi=HAT_ICON[(ct.p.outfit||{}).hat];if(hi){const s2=Math.min(W,H)/320;c.font=(28*s2|0)+'px serif';c.fillText(hi,x,y-80*s2)}});
   {const s0=Math.min(W,H)/320,oi=cats.findIndex(ct=>(ct.p===me?uid:ct.p.uid)===ownerUid);
    if(oi>=0){const cxO=W/2+(cats.length===1?0:(oi?21:-21)*s0),side=(cats.length===2&&oi===1)?1:-1,bx=cxO+side*46*s0,by=dk+6;

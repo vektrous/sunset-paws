@@ -123,7 +123,16 @@ input.f,select.f,textarea.f{width:100%;border:1px solid #e3d5ca;border-radius:12
 }
 #chat.closed{display:none}
 #chat{z-index:25}#topRight{z-index:24}
-body.pano #chat{height:40%}
+body.pano #chat,body.pano #pub{height:40%}
+#pub{position:fixed;right:10px;top:62px;bottom:12px;width:350px;display:flex;flex-direction:column;overflow:hidden;z-index:25}
+#pub.closed{display:none}
+#pubHead{padding:10px 14px;border-bottom:1px solid #eadfd5;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+#pubMsgs{flex:1;overflow-y:auto;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.pm{padding:3px 0;word-wrap:break-word}.pm .tm{font-size:10px;opacity:.45}.pm b{color:#7a4a8a}.pm.mine b{color:#d0506a}
+#pubRow{display:flex;gap:6px;padding:8px;border-top:1px solid #eadfd5}
+#pubRow input{flex:1;border:1px solid #e3d5ca;border-radius:20px;padding:10px 14px;font-size:15px;outline:none;font-family:inherit;min-width:0}
+#pubRow button{border:0;background:#7bbf6a;color:#fff;border-radius:50%;width:40px;height:40px;font-size:18px}
+@media (max-width:900px){#pub{left:0;right:0;top:auto;bottom:0;height:62%;width:auto;border-radius:20px 20px 0 0}}
 @media (max-width:900px){body.pano #panoUI{bottom:auto;top:58px}body.pano #panoUI .big{padding:8px 16px!important;font-size:14px}}
 @media (min-width:901px){body.pano:not(.chatOff) #panoUI{left:calc((100vw - 370px)/2)}}
 @media (min-width:901px){body.pano #chat{height:auto}}
@@ -165,6 +174,11 @@ body.pano #chat{height:40%}
       <button id="sendBtn">➤</button>
     </div>
   </div>
+  <div id="pub" class="card closed">
+    <div id="pubHead"><span>🌲 Forest Chat</span><button class="iconBtn" id="pubClose" style="width:32px;height:32px;font-size:15px;box-shadow:none">✕</button></div>
+    <div id="pubMsgs"></div>
+    <div id="pubRow"><input id="pubIn" maxlength="200" autocomplete="off" placeholder="Say something to the forest…"><button id="pubSend">➤</button></div>
+  </div>
   <div id="panoUI" class="hidden"><button class="big" id="panoClose" style="padding:10px 22px;margin:0"></button></div>
 </div>
 <div id="toasts"></div>
@@ -205,6 +219,7 @@ body.pano #chat{height:40%}
   <button class="big" id="notifBtn" style="margin-top:4px;font-size:14px;padding:10px"></button>
   <label><input type="checkbox" id="soundIn" checked> 🔊 Sound / Ses</label>
   <button class="big" id="sClose"></button>
+  <button class="big" id="claimCat" style="background:#3a3346;font-size:13px;padding:8px;margin-top:8px"></button>
   <button class="big" id="sLogout" style="background:#b9a8bd;font-size:13px;padding:8px;margin-top:8px"></button>
 </div></div>
 
@@ -519,7 +534,7 @@ const me={x:PLACES.fire.x+40,y:PLACES.fire.y+50,dir:1,state:'idle',color:0,seed:
 const players={};const disp={};
 let msgs=[];const msgEls=new Map();let skyMode='fast';let serverOff=0,joinTs=Date.now();
 const bubbles={};const parts=[];let target=null;const keys={};let dirty=true,lastSend=0;
-let chatOpen=innerWidth>900,unread=0,otherSeen=0,mySeenSent=0;
+let chatOpen=false,unread=0,otherSeen=0,mySeenSent=0;
 let shake=0;let notifiedSunset='';
 
 const other=()=>{for(const k in players)if(k!==uid)return Object.assign({uid:k},players[k]);return null};
@@ -532,11 +547,11 @@ function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=inne
 addEventListener('resize',resize);
 
 /* ---------------- input ---------------- */
-addEventListener('keydown',e=>{if(document.activeElement&&document.activeElement.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1;if(e.key==='Enter'){openChat(true);$('#msgIn').focus()}});
+addEventListener('keydown',e=>{if(document.activeElement&&document.activeElement.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1;if(e.key==='Enter'){openPub(true);$('#pubIn').focus()}});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 let camX=0,camY=0;
-cv.addEventListener('pointerdown',e=>{if(!profile)return;ac();const wx=camX+e.clientX/Z,wy=camY+e.clientY/Z;if(me.scene==='house'&&decorating){houseClick(wx,wy);return}if(me.scene==='forest'&&petAnimal(wx,wy))return;target={x:wx,y:wy};
-  if(window.innerWidth<=900&&chatOpen)openChat(false);
+cv.addEventListener('pointerdown',e=>{if(!profile)return;ac();const wx=camX+e.clientX/Z,wy=camY+e.clientY/Z;if(me.scene==='house'&&decorating){houseClick(wx,wy);return}if(tapCats(wx,wy))return;if(me.scene==='forest'&&petAnimal(wx,wy))return;target={x:wx,y:wy};
+  if(window.innerWidth<=900&&(chatOpen||pubOpen)){openChat(false);openPub(false)}
   parts.push({x:wx,y:wy,vx:0,vy:-10,life:.6,ch:'🐾',sz:14})});
 
 function setState(s){if(me.state!==s){me.state=s;dirty=true;updateEmoteBtns()}}
@@ -557,7 +572,7 @@ function update(dt,tm){
     if(!moved)target=null;if(Math.abs(mx)>.1)me.dir=mx<0?-1:1;
     if(moved){setState('walk');dirty=true}else if(me.state==='walk')setState('idle');
   }else if(me.state==='walk')setState('idle');
-  sceneChecks();updateExtras(dt,tm);updateAnimals(dt,tm);
+  sceneChecks();updateExtras(dt,tm);updateAnimals(dt,tm);blackCatTick(dt);pubTick();
   if(dirty&&playerRef&&performance.now()-lastSend>110){lastSend=performance.now();dirty=false;
     playerRef.update({x:Math.round(me.x),y:Math.round(me.y),dir:me.dir,state:me.state,scene:me.scene})}
   for(const k in players){if(k===uid)continue;const p=players[k];const d=disp[k]||(disp[k]={x:p.x||0,y:p.y||0});
@@ -594,9 +609,9 @@ function draw(tm){
   for(const e of ents)if(e.x>camX-80&&e.x<camX+vw+80&&e.y>camY-20&&e.y<camY+vh+90)list.push(e);
   list.push({k:'cat',x:me.x,y:me.y,p:me,mine:1});
   for(const k in players){if(k===uid)continue;const p=players[k];if(!p.online||!disp[k]||!sameScene(p))continue;list.push({k:'cat',x:disp[k].x,y:disp[k].y,p})}
-  pushAnimals(list,camX,camY,vw,vh);
+  pushAnimals(list,camX,camY,vw,vh);if(bcVisible())list.push({k:'cat',x:bc.x,y:bc.y,p:bc,sc:1});
   list.sort((a,b)=>a.y-b.y);
-  for(const e of list){if(e.k==='cat')drawCat(cx,e.x,e.y,e.p,tm);else drawEnt(cx,e,tm)}
+  for(const e of list){if(e.k==='cat')drawCat(cx,e.x,e.y,e.p,tm,e.sc);else drawEnt(cx,e,tm)}
   // particles
   cx.textAlign='center';cx.textBaseline='middle';
   for(const p of parts){cx.globalAlpha=clamp(p.life*1.5,0,1);cx.font=`${p.sz||16}px serif`;cx.fillText(p.ch,p.x,p.y)}cx.globalAlpha=1;
@@ -639,17 +654,18 @@ function drawLabels(tm){
   // names, bubbles, typing dots (always readable)
   const label=(x,y,p,isMe)=>{const [px,py]=screenPos(x,y);const top=py-(p.state==='sit'||p.state==='view'?52:46)*Z*1.0;
     cx.font='800 12px Nunito,system-ui,sans-serif';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.55)';cx.fillStyle=isMe?'#ffe7a3':'#ffc2d4';
-    const nm=(p.name||'?')+(p.state==='sleep'?' 💤':'');cx.strokeText(nm,px,top);cx.fillText(nm,px,top);
+    
     const b=bubbles[isMe?uid:p.uid];
-    if(b&&performance.now()-b.t<7000){drawBubble(px,top-14,b.text)}
-    else if(!isMe&&p.typing){drawBubble(px,top-14,'•'.repeat(1+Math.floor(tm*3)%3))}
+    if(chatOpen&&b&&performance.now()-b.t<7000){drawBubble(px,top-14,b.text)}
+    else if(chatOpen&&!isMe&&p.typing){drawBubble(px,top-14,'•'.repeat(1+Math.floor(tm*3)%3))}
     if(p.state==='sleep'){cx.font='16px serif';cx.fillStyle='#fff';cx.fillText('z',px+18+Math.sin(tm*2)*3,top-10-(tm*12%20))}};
   label(me.x,me.y,Object.assign({},me,{name:profile.name}),true);
   for(const k in players)if(k!==uid&&players[k].online&&disp[k]&&sameScene(players[k]))label(disp[k].x,disp[k].y,Object.assign({uid:k},players[k]),false);
+  drawBlackMeow();
 }
 /* ---------------- panorama (sunset view) ---------------- */
 function drawPano(tm){
-  const W=(innerWidth>900&&chatOpen)?innerWidth-370:innerWidth,H=(innerWidth<=900&&chatOpen)?innerHeight*.6:innerHeight;
+  const W=(innerWidth>900&&(chatOpen||pubOpen))?innerWidth-370:innerWidth,H=(innerWidth<=900&&(chatOpen||pubOpen))?innerHeight*.6:innerHeight;
   const p=$('#pano'),c=p.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1a1426';c.fillRect(0,0,innerWidth,innerHeight);
   const st=skyTime(skyMode),sky=skyState(st.h,st.sr,st.ss);const hz=H*.62;
   const g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,rgb(sky.top));g.addColorStop(1,rgb(sky.bot));c.fillStyle=g;c.fillRect(0,0,W,hz);
@@ -685,8 +701,8 @@ function drawPano(tm){
     c.fillStyle='rgba(0,0,30,'+sky.dark*.5+')';c.beginPath();c.ellipse(0,-26,22,26,0,0,7);c.arc(0,-62,17,0,7);c.fill();c.restore();
     c.font='800 13px Nunito,system-ui';c.textAlign='center';c.fillStyle='#fff';const bu=ct.p===me?bubbles[uid]:bubbles[ct.p.uid];const s3=Math.min(W,H)/320;
     const bx2=x+(cats.length===2?(i?1:-1)*40*s3:0),by2=y-110*s3-(cats.length===2&&i&&W<600?48:0);
-    if(bu&&performance.now()-bu.t<9000)drawBubble(bx2,by2,bu.text,c);else if(ct.p!==me&&ct.p.typing)drawBubble(bx2,by2,'•'.repeat(1+Math.floor(tm*3)%3),c);
-    c.font='800 13px Nunito,system-ui';c.textAlign='center';c.fillStyle='#fff';c.fillText(ct.name||'',x,y+18);const hi=HAT_ICON[(ct.p.outfit||{}).hat];if(hi){const s2=Math.min(W,H)/320;c.font=(28*s2|0)+'px serif';c.fillText(hi,x,y-80*s2)}});
+    if(chatOpen&&bu&&performance.now()-bu.t<9000)drawBubble(bx2,by2,bu.text,c);else if(chatOpen&&ct.p!==me&&ct.p.typing)drawBubble(bx2,by2,'•'.repeat(1+Math.floor(tm*3)%3),c);
+    c.font='800 13px Nunito,system-ui';c.textAlign='center';c.fillStyle='#fff';const hi=HAT_ICON[(ct.p.outfit||{}).hat];if(hi){const s2=Math.min(W,H)/320;c.font=(28*s2|0)+'px serif';c.fillText(hi,x,y-80*s2)}});
   if(cats.length===2){c.font='26px serif';c.textAlign='center';c.fillText('💞',W/2,dk-Math.min(W,H)*.32+Math.sin(tm*2)*5)}
   // clock
   c.font='700 15px Nunito,system-ui';c.textAlign='center';c.fillStyle='rgba(255,255,255,.9)';
@@ -710,9 +726,9 @@ function updateClock(st){
 }
 function updateFriend(){
   const o=other();const dot=$('#fDot'),tx=$('#fTxt');
-  if(!o){dot.className='dot';tx.textContent='💌 '+(LANG==='tr'?'Sevgilin henüz katılmadı':'Your love hasn\'t joined yet');return}
+  if(!o){dot.className='dot';tx.textContent='🐾';return}
   dot.className='dot'+(o.online?' on':'');
-  tx.textContent=o.online?`${o.name} · ${o.state==='view'?t('watching'):t('online')}${o.scene==='house'?' · 🏠':''}`:`${o.name} · ${t('ago')} ${agoStr(Date.now()+serverOff-(o.lastSeen||0))}`;
+  tx.textContent=o.online?`🐾 ${o.state==='view'?t('watching'):t('online')}${o.scene==='house'?' · 🏠':''}`:`🐾 ${t('ago')} ${agoStr(Date.now()+serverOff-(o.lastSeen||0))}`;
   $('#chatTitle').innerHTML=`<span class="dot${o.online?' on':''}"></span> ${escapeHtml(o.name||'')}`;
   $('#typingLbl').textContent=o.online&&o.typing?`${o.name} ${t('typing')}`:'';
 }
@@ -733,8 +749,8 @@ function doEmote(k){ac();
 function burst(x,y,k){const ch=k==='wave'?['👋']:k==='kiss'?['😘','💋','💗']:['❤️','💕','💖','💗'];for(let i=0;i<(k==='wave'?1:8);i++)parts.push({x:x+(Math.random()-.5)*20,y:y-40,vx:(Math.random()-.5)*60,vy:-40-Math.random()*50,life:1.4,ch:ch[i%ch.length],sz:k==='wave'?24:16})}
 function openPano(on){$('#pano').classList.toggle('hidden',!on);$('#panoUI').classList.toggle('hidden',!on);$('#emotes').classList.toggle('hidden',on);$('#clock').classList.toggle('hidden',on);
   document.body.classList.toggle('pano',on);if(on)setState('view');else setState('idle')}
-function openChat(on){chatOpen=on;$('#chat').classList.toggle('closed',!on);document.body.classList.toggle('chatOff',!on);if(on){unread=0;updateBadge();markSeen();setTimeout(()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight},30)}}
-function updateBadge(){$('#badge').textContent=unread;$('#badge').classList.toggle('hidden',!unread);document.title=unread?`(${unread}) 💌 Sunset Paws`:'Sunset Paws 🐾'}
+function openChat(on){chatOpen=on;$('#chat').classList.toggle('closed',!on);if(on&&pubOpen){pubOpen=false;$('#pub').classList.add('closed')}sidePanel();if(on){unread=0;updateBadge();markSeen();setTimeout(()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight},30)}}
+function updateBadge(){$('#badge').classList.add('hidden');document.title='Sunset Paws 🐾'}
 
 /* ---------------- places ---------------- */
 function buildPlaces(){const p=$('#places');p.innerHTML='';const P=t('places');
@@ -835,9 +851,9 @@ async function connect(){
   roomRef.child('players').on('value',s=>{const v=s.val()||{};
     for(const k in players)if(!v[k])delete players[k];
     for(const k in v){if(k===uid)continue;const p=v[k];players[k]=p;
-      if(!first&&p.online&&!prevOn[k]){sfx.chime();toast(`${p.name} ${t('isOnline')}`);notify(`${p.name} ${t('isOnline')}`)}
-      if(first&&p.online)toast(`💗 ${p.name} ${t('online')}`);
-      if(!first&&p.state==='view'&&prevOn[k]&&players[k]._lastState!=='view')toast(`${p.name} ${t('watching')}`);
+      if(!first&&p.online&&!prevOn[k]){sfx.chime();toast(t('friendOn'));notify(t('friendOn'))}
+      if(first&&p.online)toast(t('friendOn'));
+      if(!first&&p.state==='view'&&prevOn[k]&&players[k]._lastState!=='view')toast(t('watchingG'));
       p._lastState=p.state;
       if(p.emote&&p.emote.ts!==prevEm[k]){if(!first&&disp[k])burst(disp[k].x,disp[k].y,p.emote.k);prevEm[k]=p.emote.ts}
       prevOn[k]=p.online}
@@ -848,12 +864,12 @@ async function connect(){
   q.on('child_added',s=>{const m=s.val();m._id=s.key;msgs.push(m);renderMsg(s.key,m);onMsgExtra(m);
     const fresh=(m.ts||0)>joinTs+serverOff-3000;
     if(m.uid!==uid&&fresh){
-      if(m.type==='meow'){sfx.meow();shake=1;const o=disp[m.uid];if(o)parts.push({x:o.x,y:o.y-50,vx:0,vy:-20,life:2,ch:'🐱💬',sz:22});toast(`🐱 ${m.name} ${t('meowed')}`)}
-      else sfx.pop();
+      if(m.type==='meow'){sfx.meow();shake=1;const o=disp[m.uid];if(o)parts.push({x:o.x,y:o.y-50,vx:0,vy:-20,life:2,ch:'🐱💬',sz:22});toast('🐱 Meow!')}
+      else blackMeow();
       const tx=m.type==='text'?(msgText(m).show||m.text):m.text;bubbles[m.uid]={text:tx,t:performance.now()};
       if(m.type==='text'&&/❤|💕|💖|💗|😘|😍|🥰|love|seviyorum|aşk/i.test(m.text)&&disp[m.uid])burst(disp[m.uid].x,disp[m.uid].y,'love');
       if(!chatOpen||document.hidden){unread++;updateBadge()}
-      if(document.hidden)notify(`${m.name}: ${m.type==='meow'?t('meowed'):tx}`);
+      if(document.hidden)notify('🐱 Meow!');
     }
     if(m.uid===uid||chatOpen){const el=$('#msgs');el.scrollTop=el.scrollHeight}
     markSeen();renderSeen()});
@@ -865,10 +881,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){markSeen(
 /* ---------------- settings ---------------- */
 function buildSky(){const sel=$('#skyIn');sel.innerHTML='';const opts=[['fast',t('fast')]];const seen=new Set();
   const add=(tz,who)=>{if(!tz||seen.has(tz))return;seen.add(tz);opts.push([tz,`${t('skyOf')} ${tz.split('/').pop().replace('_',' ')} (${who})`])};
-  add(profile.tz,profile.name);const o=other();if(o)add(o.tz,o.name);if(!seen.has('Europe/Istanbul'))add('Europe/Istanbul','Türkiye');if(skyMode!=='fast')add(skyMode,'…');
+  add(profile.tz,profile.lang==='tr'?'🇹🇷':'🇺🇸');const o=other();if(o)add(o.tz,o.lang==='tr'?'🇹🇷':'🇺🇸');if(!seen.has('Europe/Istanbul'))add('Europe/Istanbul','Türkiye');if(skyMode!=='fast')add(skyMode,'…');
   for(const [v,n] of opts){const op=document.createElement('option');op.value=v;op.textContent=n;sel.appendChild(op)}sel.value=skyMode}
 function updateNotifBtn(){const b=$('#notifBtn');if(!('Notification' in window)){b.textContent='—';return}b.textContent=Notification.permission==='granted'?t('notifOn'):Notification.permission==='denied'?t('notifDenied'):t('notifAsk')}
-function buildSettings(){$('#sTitle').textContent='⚙️ '+t('settings');$('#sSkyL').textContent='🌅 '+t('sky');$('#sSkyHint').textContent=t('skyHint');$('#sColorL').textContent='🐱 '+t('color');$('#sNotifL').textContent='🔔 '+t('notif');$('#sClose').textContent=t('close');$('#sLogout').textContent=t('logout');
+function buildSettings(){$('#sTitle').textContent='⚙️ '+t('settings');$('#sSkyL').textContent='🌅 '+t('sky');$('#sSkyHint').textContent=t('skyHint');$('#sColorL').textContent='🐱 '+t('color');$('#sNotifL').textContent='🔔 '+t('notif');$('#sClose').textContent=t('close');$('#sLogout').textContent=t('logout');$('#claimCat').textContent=t('claimCat');
   buildColorPick($('#colorPick2'),profile.color,c=>{profile.color=c;me.color=c;store.set('profile',profile);playerRef&&playerRef.update({color:c})});buildSky();updateNotifBtn()}
 $('#skyIn').onchange=e=>{roomRef&&roomRef.child('settings/sky').set(e.target.value)};
 $('#notifBtn').onclick=()=>{if('Notification' in window)Notification.requestPermission().then(updateNotifBtn)};
@@ -876,7 +892,7 @@ $('#sClose').onclick=()=>$('#settings').classList.add('hidden');
 $('#sLogout').onclick=()=>{store.set('profile',null);location.reload()};
 $('#settingsBtn').onclick=()=>{buildSettings();$('#settings').classList.remove('hidden')};
 $('#placesBtn').onclick=e=>{e.stopPropagation();$('#places').classList.toggle('hidden')};
-$('#chatBtn').onclick=()=>openChat(!chatOpen);$('#chatClose').onclick=()=>openChat(false);
+$('#chatBtn').onclick=()=>openPub(!pubOpen);$('#chatClose').onclick=()=>openChat(false);
 $('#emojiBtn').onclick=()=>{$('#picker').classList.toggle('hidden');buildPicker()};
 $('#meowBtn').onclick=()=>{ac();sfx.meow();sendMsg({type:'meow',text:'🐱'})};
 $('#sendBtn').onclick=doSend;
@@ -901,9 +917,9 @@ async function start(){
   LANG=profile.lang;room=profile.room;me.color=profile.color;me.outfit=profile.outfit||{};profile.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||profile.tz||'UTC';skyMode=profile.tz;
   $('#login').classList.add('hidden');$('#hud').classList.remove('hidden');
   $('#msgIn').placeholder=t('typeMsg');$('#panoClose').textContent='🐾 '+t('back');
-  buildEmotes();buildPlaces();openChat(chatOpen);
+  buildEmotes();buildPlaces();openChat(false);pubPrefill();openPub(innerWidth>900);
   toast(t('connecting'));
-  try{await connect();setupExtras()}catch(e){toast(t('fbErr')+(e.message||e));console.error(e)}
+  try{await connect();setupExtras();setupPrivacy()}catch(e){toast(t('fbErr')+(e.message||e));console.error(e)}
 }
 $('#cfgSave').onclick=()=>{const c=parseCfg($('#cfgIn').value);if(!c){$('#cfgErr').textContent='Could not read that config — paste the whole firebaseConfig block.';return}store.set('cfg',c);$('#setup').classList.add('hidden');boot()};
 function boot(){
@@ -1048,7 +1064,7 @@ function giveItem(id){const o=other();if(!o){toast(t('noLove'));return}if(!(inv[
  roomRef.child(`inv/${uid}/${id}`).transaction(v=>v>0?v-1:0);roomRef.child(`inv/${o.uid}/${id}`).transaction(v=>(v||0)+1);roomRef.child(`journal/${o.uid}/${id}`).set(true);
  sendMsg({type:'gift',text:ITEMS[id].e,item:id,to:o.uid});burst(me.x,me.y,'love')}
 function giftText(m){const it=ITEMS[m.item]||{e:'🎁',n:['gift','hediye']};return m.uid===uid?`🎁 ${t('youGave')} ${it.e} ${nm(it.n)}`:`🎁 ${m.name} ${t('gaveYou')} ${it.e} ${nm(it.n)}!`}
-function onMsgExtra(m){if(m.type!=='gift'||m.uid===uid||(m.ts||0)<=joinTs+serverOff-3000)return;toast(giftText(m));setTimeout(sfx.chime,200);
+function onMsgExtra(m){if(m.type!=='gift'||m.uid===uid||(m.ts||0)<=joinTs+serverOff-3000)return;toast('🎁 '+(ITEMS[m.item]||{e:'🎁'}).e);setTimeout(sfx.chime,200);
  for(let i=0;i<10;i++)parts.push({x:me.x+(Math.random()-.5)*40,y:me.y-40,vx:(Math.random()-.5)*60,vy:-50,life:1.4,ch:i%2?'✨':(ITEMS[m.item]||{e:'🎁'}).e,sz:16})}
 
 /* ---------- the cottage ---------- */
@@ -1138,7 +1154,7 @@ function drawFurn(c,it,tm,sky){const d=FURN[it.t];if(!d)return;const x=it.x*CELL
  case 'shelfw':c.fillStyle='#8a5c38';c.fillRect(x+2,y+h-10,w-4,5);c.font='15px serif';c.textBaseline='alphabetic';c.fillText('🪴',x+14,y+h-10);c.fillText('📚',x+w/2+4,y+h-11);c.fillText('🕯️',x+w-12,y+h-10);break;
  }
  c.restore()}
-function roomLayout(){const side=(W>900&&chatOpen)?370:0;const AW=W-side-20;let AH=H-150;if(decorating)AH-=Math.min(230,H*.3);const z=Math.max(.4,Math.min(AW/560,AH/440,2.2));return{z,ox:10+(AW-560*z)/2,oy:62+(AH-440*z)/2}}
+function roomLayout(){const side=(W>900&&(chatOpen||pubOpen))?370:0;const AW=W-side-20;let AH=H-150;if(decorating)AH-=Math.min(230,H*.3);const z=Math.max(.4,Math.min(AW/560,AH/440,2.2));return{z,ox:10+(AW-560*z)/2,oy:62+(AH-440*z)/2}}
 function snapCell(t2,x,y){const d=FURN[t2];let gx=Math.round(x/CELL-d.w/2),gy=Math.round(y/CELL-d.h/2);gx=clamp(gx,0,HC-d.w);gy=d.wall?clamp(gy,0,HWALL-d.h):clamp(gy,HWALL,HR-d.h);return{x:gx,y:gy}}
 function houseItems(){return Object.entries(house.items||{}).map(([id,it])=>Object.assign({id},it)).filter(it=>FURN[it.t])}
 function drawHouseScene(tm,st,sky){
@@ -1155,9 +1171,9 @@ function drawHouseScene(tm,st,sky){
  for(const it of items)if(FURN[it.t].wall)drawFurn(cx,it,tm,sky);
  for(const it of items)if(FURN[it.t].layer===0)drawFurn(cx,it,tm,sky);
  const list=[];for(const it of items){const d=FURN[it.t];if(!d.wall&&d.layer!==0)list.push({y:(it.y+d.h)*CELL-4,it})}
- list.push({y:me.y,cat:me});for(const k in players){const p=players[k];if(k===uid||!p.online||!disp[k]||!sameScene(p))continue;list.push({y:disp[k].y,cat:p,k})}
+ list.push({y:me.y,cat:me});if(bcVisible())list.push({y:bc.y,cat:bc,bx:bc.x,sc:1});for(const k in players){const p=players[k];if(k===uid||!p.online||!disp[k]||!sameScene(p))continue;list.push({y:disp[k].y,cat:p,k})}
  list.sort((a,b)=>a.y-b.y);
- for(const o of list){if(o.it)drawFurn(cx,o.it,tm,sky);else drawCat(cx,o.k?disp[o.k].x:me.x,o.y,o.cat,tm)}
+ for(const o of list){if(o.it)drawFurn(cx,o.it,tm,sky);else drawCat(cx,o.bx!=null?o.bx:o.k?disp[o.k].x:me.x,o.y,o.cat,tm,o.sc)}
  if(decorating&&placing&&ptr){const d=FURN[placing.t],g=snapCell(placing.t,ptr.x,ptr.y);cx.globalAlpha=.55;drawFurn(cx,{t:placing.t,x:g.x,y:g.y,c:placing.c,f:placing.f},tm,sky);cx.globalAlpha=1;cx.strokeStyle='#ff6a88';cx.lineWidth=2;cx.setLineDash([5,4]);cx.strokeRect(g.x*CELL,g.y*CELL,d.w*CELL,d.h*CELL);cx.setLineDash([])}
  if(decorating&&selItem&&house.items[selItem]){const it=house.items[selItem],d=FURN[it.t];if(d){cx.strokeStyle='#ffd23f';cx.lineWidth=2.5;cx.setLineDash([6,4]);cx.strokeRect(it.x*CELL,it.y*CELL,d.w*CELL,d.h*CELL);cx.setLineDash([])}}
  if(decorating){cx.strokeStyle='rgba(255,255,255,.12)';cx.lineWidth=1;for(let i=1;i<HC;i++){cx.beginPath();cx.moveTo(i*CELL,0);cx.lineTo(i*CELL,440);cx.stroke()}for(let j=1;j<HR;j++){cx.beginPath();cx.moveTo(0,j*CELL);cx.lineTo(560,j*CELL);cx.stroke()}}
@@ -1471,6 +1487,69 @@ function panoFliers(c,W,hz,tm,sky){
  if(sky.dark>.35){const p=(tm/22)%1,x=-60+p*(W+120),y=hz*.35+Math.sin(p*9)*20,f=Math.sin(tm*9);c.save();c.translate(x,y);c.fillStyle='rgba(15,10,25,.85)';
   c.beginPath();c.ellipse(0,0,9,5,0,0,7);c.fill();c.beginPath();c.arc(8,-3,4.5,0,7);c.fill();c.save();c.rotate(-(.3+f*.6));c.beginPath();c.ellipse(-2,-10,4,12,0,0,7);c.fill();c.restore();c.restore()}
  else{const p=(tm/18)%1;c.strokeStyle='rgba(30,25,40,.7)';c.lineWidth=1.6;for(let i=0;i<5;i++){const x=W*1.1-p*(W*1.3)+i*16,y=hz*.3+Math.abs(i-2)*8+Math.sin(tm+i)*2,f=Math.sin(tm*10+i)*5;c.beginPath();c.moveTo(x-6,y-f);c.quadraticCurveTo(x-3,y-2,x,y);c.quadraticCurveTo(x+3,y-2,x+6,y-f);c.stroke()}}}
+
+/* =================== FOREST CHAT (public NPC chatter) + BLACK CAT =================== */
+Object.assign(L.en,{friendOn:'🐾 A friend is in the forest!',watchingG:'🌅 Someone is watching the sky',claimCat:'🐈‍⬛ Make the black cat follow me'});
+Object.assign(L.tr,{friendOn:'🐾 Bir arkadaş ormanda!',watchingG:'🌅 Biri gökyüzünü izliyor',claimCat:'🐈‍⬛ Kara kedi beni takip etsin'});
+L.en.places.friend='🐾 Go to friend';L.tr.places.friend='🐾 Arkadaşa git';L.en.noLove='Your friend needs to join first';L.tr.noLove='Önce arkadaşının katılması gerek';
+let pubOpen=false;
+const NPCS=['🐰 Pip','🦉 Old Hoot','🐿️ Hazel','🦊 Rusty','🦌 Fern','🦔 Bramble','🐻 Honey','🦝 Bandit','🐢 Shelly','🐭 Crumb','🐦 Robin','🦫 Chip','🐸 Ribbit','🦆 Mama Duck','🐰 Clover','🐿️ Nutmeg'];
+const NPC_LINES=[
+'anyone seen my acorn stash? i swear it was by the big oak','the pond is so calm today','who left berries by the campfire? thank you!!','good morning forest ☀️','the mushrooms near the old log are huge this week',
+'has anyone tried fishing at the dock? i caught a boot again 😂','i love when the lanterns turn on','the cherry tree is dropping petals everywhere','my burrow flooded a bit last night, anyone have spare leaves?','race you to the meadow!',
+'the ducklings are so fast now','does anyone know when the sunset is today?','i think it might rain later','the frogs were singing all night lol','who built that cottage? it is so cute',
+'i saw a shooting star last night ⭐','new flowers popped up in the meadow 🌼','honey season!! 🍯','i am SO full of blueberries','the river is cold today brr',
+'anyone want to nap under the willow?','my tail is fluffier than ever today','the stars were amazing last night','i found a shiny pebble by the pond','who keeps stacking rocks by the path',
+'the wind smells like pine today 🌲','note to self: do not chase butterflies near the pond','did anyone hear that owl? so loud lol','the moss on the north side is extra soft','squirrel meeting at noon by the big oak!',
+'i made a new nest, very proud of it','the campfire is so cozy tonight 🔥','anyone have tips for finding four leaf clovers?','i counted 12 fireflies last night','i tripped over a pinecone again',
+'the beavers built another dam lol','berries by the cottage are ripe 🍓','that lookout view is unbeatable','sleeping in today, wake me at sunset','i saw a deer and her baby by the path, so cute',
+'pond water is perfect for a swim today','my favorite time is golden hour','who wants to play tag?','found a cozy hollow log, anyone want to share','the fox was sitting by the lanterns again',
+'the meadow is buzzing with bees today 🐝','got lost near the northern trees lol','the moon is so bright tonight 🌙','sunflowers are taller than me now','someone left a fish on the dock?? whose is this',
+'bandit stop stealing the berries 😤','i didn\'t steal anything 👀','i can hear the stream from my burrow, so relaxing','winter is coming, time to stock up','mornings are for stretching',
+'just finished my 3rd nap of the day','the dew on the grass is so shiny','i learned a new song today 🎶','hedgehog parade at dusk, everyone welcome','fireflies are out!! ✨',
+'someone has to tell the robins to stop singing at 5am','turtle race tomorrow, place your bets','i am still winning the turtle race from last week','does the owl ever sleep','i sleep all day, that is the point 🦉',
+'my den is SO clean now','found a feather, keeping it','the mushrooms glow a little at night, did you know?','berry pie anyone? 🥧','the path to the lookout is muddy, be careful',
+'i spotted a rainbow over the pond 🌈','bird choir practice at sunrise','the cottage chimney smells like cookies','who planted the tulips? they look great 🌷','i got stuck in a bush, i am fine',
+'the ducks are doing laps again','sunset was pink yesterday, so pretty','hiding from the rain under a mushroom','acorns are everywhere this year','i keep finding pinecones in my bed',
+'anyone want to watch the stars tonight?','i saw a cat dancing by the campfire lol','the cats in the cottage are so cozy','those cats always sit by the lookout','pond is sparkly right now 💧',
+'the trees are whispering again','who wants a snack? i have extra seeds','just saw the biggest butterfly 🦋','the meadow is perfect for zoomies','good night everyone 🌙',
+'is it lunch time yet','it is always lunch time','my ears are cold','spring cannot come soon enough','the forest is extra pretty today'];
+const NPC_REPLIES=['lol same','omg yes','no way!','haha','agreed 💯','wait really?','i was just thinking that','count me in','🥹','me too','same here honestly','good idea!','hmm maybe','not again 😂','lovely','yesss','i saw that too','where?? 👀','thanks for the tip','cute!!'];
+const pubRecent=[];let nextPub=0;
+function pickLine(){for(let i=0;i<20;i++){const l=NPC_LINES[Math.floor(Math.random()*NPC_LINES.length)];if(!pubRecent.includes(l)){pubRecent.push(l);if(pubRecent.length>50)pubRecent.shift();return l}}return NPC_LINES[0]}
+function addPub(name,text,ts,mine){const box=$('#pubMsgs');if(!box)return;const near=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+ const d=document.createElement('div');d.className='pm'+(mine?' mine':'');const tm=new Date(ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+ d.innerHTML=`<span class="tm">${tm}</span> <b>${escapeHtml(name)}</b> ${escapeHtml(text)}`;box.appendChild(d);while(box.children.length>160)box.firstChild.remove();if(near||mine)box.scrollTop=box.scrollHeight}
+function npcSay(ts){const n=NPCS[Math.floor(Math.random()*NPCS.length)];addPub(n,pickLine(),ts||Date.now());
+ if(Math.random()<.35){let r=NPCS[Math.floor(Math.random()*NPCS.length)];if(r===n)r=NPCS[(NPCS.indexOf(n)+3)%NPCS.length];const tt=(ts||Date.now())+15000+Math.random()*30000;
+  if(ts)addPub(r,NPC_REPLIES[Math.floor(Math.random()*NPC_REPLIES.length)],tt);else setTimeout(()=>addPub(r,NPC_REPLIES[Math.floor(Math.random()*NPC_REPLIES.length)],Date.now()),2500+Math.random()*4000)}}
+function pubPrefill(){let ts=Date.now()-25*60000;for(let i=0;i<34;i++){ts+=30000+Math.random()*25000;npcSay(Math.min(ts,Date.now()-60000))}const b=$('#pubMsgs');b.scrollTop=b.scrollHeight}
+function pubTick(){const n=performance.now();if(n>nextPub){nextPub=n+5000+Math.random()*9000;npcSay()}}
+function pubSend(){const i=$('#pubIn'),v=i.value.trim();if(!v)return;i.value='';addPub('🐱 Cat',v.slice(0,200),Date.now(),true);sfx.send();
+ setTimeout(()=>addPub(NPCS[Math.floor(Math.random()*NPCS.length)],['hi there! 👋','welcome to the forest 🌲','hello cat!','meow to you too 😄','nice to see you!','haha hi'][Math.floor(Math.random()*6)],Date.now()),2500+Math.random()*3000)}
+function sidePanel(){document.body.classList.toggle('chatOff',!(chatOpen||pubOpen))}
+function openPub(on){pubOpen=on;$('#pub').classList.toggle('closed',!on);if(on&&chatOpen){chatOpen=false;$('#chat').classList.add('closed')}sidePanel();if(on){const b=$('#pubMsgs');setTimeout(()=>b.scrollTop=b.scrollHeight,30)}}
+$('#pubClose').onclick=()=>openPub(false);$('#pubSend').onclick=pubSend;
+$('#pubIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();pubSend()}});
+
+/* ---- black cat: follows the room's creator, meows on every new message ---- */
+const bc={x:0,y:0,dir:1,state:'sit',color:1,seed:3,scene:'forest',meowT:-1e9,on:false};let ownerUid=null,lastMeTap=0;
+function blackCatTick(dt){let o=null;
+ if(ownerUid===uid)o={x:me.x,y:me.y,dir:me.dir,scene:me.scene,online:true};
+ else if(ownerUid&&players[ownerUid]&&disp[ownerUid])o={x:disp[ownerUid].x,y:disp[ownerUid].y,dir:players[ownerUid].dir||1,scene:players[ownerUid].scene||'forest',online:players[ownerUid].online};
+ if(!o||!o.online){bc.on=false;return}
+ const tx=o.x-o.dir*38,ty=o.y+12;
+ if(!bc.on||bc.scene!==o.scene||Math.hypot(tx-bc.x,ty-bc.y)>500){bc.x=tx;bc.y=ty;bc.scene=o.scene}bc.on=true;
+ const dx=tx-bc.x,dy=ty-bc.y,d=Math.hypot(dx,dy);
+ if(d>10){const s=Math.min(d,Math.max(90,d*3)*dt);bc.x+=dx/d*s;bc.y+=dy/d*s;bc.state='walk';if(Math.abs(dx)>2)bc.dir=dx<0?-1:1}
+ else{bc.state=performance.now()-bc.meowT<1800?'idle':'sit';bc.dir=o.dir}}
+const bcVisible=()=>bc.on&&bc.scene===me.scene;
+function blackMeow(){bc.meowT=performance.now();sfx.meow();if(bcVisible())parts.push({x:bc.x,y:bc.y-36,vx:0,vy:-20,life:1.2,ch:'🎵',sz:12})}
+function drawBlackMeow(){if(!bcVisible()||performance.now()-bc.meowT>2600)return;const [px,py]=screenPos(bc.x,bc.y);drawBubble(px,py-40*Z,'Meow! 🐾')}
+function tapCats(x,y){if(bcVisible()&&Math.hypot(bc.x-x,bc.y-14-y)<28){openChat(!chatOpen);return true}
+ if(Math.hypot(me.x-x,me.y-18-y)<26){const n=performance.now();if(n-lastMeTap<450){openChat(!chatOpen);lastMeTap=0;return true}lastMeTap=n}return false}
+function setupPrivacy(){roomRef.child('owner').transaction(v=>v||uid);roomRef.child('owner').on('value',s=>{ownerUid=s.val()})}
+$('#claimCat').onclick=()=>{if(roomRef){roomRef.child('owner').set(uid);toast('🐈‍⬛ ✓')}};
 
 genWorld();spawnAnimals();renderGround();resize();boot();requestAnimationFrame(frame);
 </script>

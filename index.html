@@ -474,6 +474,7 @@ function drawEnt(c,e,tm){
   case 'log':{c.save();c.translate(x,y);c.rotate((e.rot-1)*.5);c.fillStyle='rgba(0,0,0,.2)';c.fillRect(-22,0,44,5);c.fillStyle='#7d5233';c.fillRect(-22,-12,44,13);c.fillStyle='#c79a68';c.beginPath();c.ellipse(22,-5.5,4,6.5,0,0,7);c.fill();c.strokeStyle='#8a6040';c.beginPath();c.ellipse(22,-5.5,2,3.5,0,0,7);c.stroke();c.restore();break}
   case 'house':drawHouseExt(c,e,tm);break;
   case 'animal':drawAnimal(c,e.a,tm);break;
+  case 'chest':drawChest(c,e,tm);break;
   case 'fire':{c.fillStyle='#777';for(let i=0;i<8;i++){const a=i/8*6.28;c.beginPath();c.ellipse(x+Math.cos(a)*16,y+Math.sin(a)*8,5,4,0,0,7);c.fill()}
     c.fillStyle='#5a3a22';c.fillRect(x-12,y-4,24,5);
     for(let i=0;i<3;i++){const h=22+Math.sin(tm*9+i*2)*5,w=8-i*1.5;c.fillStyle=['#ff6b2c','#ffa53a','#ffe066'][i];c.beginPath();c.moveTo(x-w-2+i*2,y);c.quadraticCurveTo(x+Math.sin(tm*7+i)*4,y-h*(1-i*.2)-8,x+w+2-i*2,y);c.fill()}
@@ -604,6 +605,7 @@ function draw(tm){
   for(let ty=Math.max(0,Math.floor(camY/TS));ty<Math.min(MH,(camY+vh)/TS+1);ty++)for(let tx=Math.max(0,Math.floor(camX/TS));tx<Math.min(MW,(camX+vw)/TS+1);tx++){
     if(tiles[ty*MW+tx]!==WATER)continue;const ph=Math.sin(tm*1.5+tx*1.7+ty*2.3);if(ph<.3)continue;cx.globalAlpha=ph-.3;cx.beginPath();cx.moveTo(tx*TS+6,ty*TS+14+ph*3);cx.lineTo(tx*TS+20,ty*TS+14+ph*3);cx.stroke()}
   cx.globalAlpha=1;
+  drawDigSpots(tm);
   // entities + cats sorted
   const list=[];
   for(const e of ents)if(e.x>camX-80&&e.x<camX+vw+80&&e.y>camY-20&&e.y<camY+vh+90)list.push(e);
@@ -1038,20 +1040,21 @@ requestAnimationFrame(wardLoop);
 /* ---------- collectibles ---------- */
 const FISH=[{id:'minnow',e:'🐟',n:['Minnow','Gümüş balığı'],w:28},{id:'perch',e:'🐟',n:['Perch','Tatlı su levreği'],w:20},{id:'trout',e:'🐟',n:['Rainbow trout','Gökkuşağı alabalığı'],w:14},{id:'catfish',e:'🐟',n:['Catfish','Yayın balığı'],w:10},{id:'crab',e:'🦀',n:['Crab','Yengeç'],w:8},{id:'shrimp',e:'🦐',n:['Shrimp','Karides'],w:8},{id:'boot',e:'👢',n:['Old boot','Eski çizme'],w:6},{id:'koi',e:'🐠',n:['Koi','Koi balığı'],w:5},{id:'puffer',e:'🐡',n:['Pufferfish','Balon balığı'],w:4},{id:'golden',e:'🌟',n:['Golden fish','Altın balık'],w:1.2},{id:'moonkoi',e:'🌙',n:['Moon koi (night)','Ay koisi (gece)'],w:4,cond:s=>s.dark>.4},{id:'sunset',e:'🌅',n:['Sunset salmon (sunset)','Gün batımı somonu (gün batımı)'],w:5,cond:s=>s.gold>.12},{id:'heartfish',e:'💗',n:['Heart fish (together)','Kalp balığı (birlikte)'],w:3,cond:(s,near)=>near}];
 const GATHER=[{id:'rose',e:'🌹',n:['Rose','Gül']},{id:'tulip',e:'🌷',n:['Tulip','Lale']},{id:'sunflower',e:'🌻',n:['Sunflower','Ayçiçeği']},{id:'daisy',e:'🌼',n:['Daisy','Papatya']},{id:'hibiscus',e:'🌺',n:['Hibiscus','Hibiskus']},{id:'clover',e:'🍀',n:['Four-leaf clover','Dört yapraklı yonca']},{id:'blossom',e:'🌸',n:['Cherry blossom','Kiraz çiçeği']},{id:'berry',e:'🍓',n:['Wild strawberry','Yaban çileği']},{id:'blueberry',e:'🫐',n:['Blueberries','Yaban mersini']},{id:'shroom',e:'🍄',n:['Mushroom','Mantar']}];
-const ITEMS={};[...FISH,...GATHER].forEach(i=>ITEMS[i.id]=i);
+const ITEMS={};[...FISH,...GATHER].forEach(i=>ITEMS[i.id]=i);let TREASURE=[];
 function addItem(id){if(!roomRef)return false;const isNew=!journal[id];roomRef.child(`inv/${uid}/${id}`).transaction(v=>(v||0)+1);if(isNew)roomRef.child(`journal/${uid}/${id}`).set(true);return isNew}
 function nearWater(){const tx=Math.floor(me.x/TS),ty=Math.floor(me.y/TS);let best=null,bd=1e9;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(tileAt(tx+dx,ty+dy)===WATER){const wx=(tx+dx+.5)*TS,wy=(ty+dy+.5)*TS,d=Math.hypot(wx-me.x,wy-me.y);if(d<bd){bd=d;best={x:wx,y:wy}}}return bd<70?best:null}
 function updateAct(){let a=null;
  if(me.scene==='forest'&&!fishing&&profile){
-  if(nearWater())a='fish';
+  a=treasureAct();if(a){}else if(nearWater())a='fish';
   else{for(const e of ents){if(Math.abs(e.x-me.x)>70||Math.abs(e.y-me.y)>70)continue;const d=Math.hypot(e.x-me.x,e.y-me.y);
     if(e.k==='bush'&&e.berries&&d<42){a='pick:'+(e.s>4.5?'blueberry':'berry');break}
     if(e.k==='shroom'&&d<32){a='pick:shroom';break}
     if(e.k==='sakura'&&d<64){a='pick:blossom';break}}
    if(!a&&Math.hypot(me.x/TS-18,me.y/TS-50)<8)a='pick:flower'}}
  curAct=a;const b=$('#actBtn');b.classList.toggle('hidden',!a);
- if(a)b.textContent=a==='fish'?'🎣 '+t('fishA'):'🧺 '+t('pickA')+' '+(a==='pick:flower'?'🌸':ITEMS[a.slice(5)].e)}
-function doAct(){ac();if(!curAct)return;if(curAct==='fish'){startFish();return}
+ if(a&&a.startsWith('dig'))b.textContent='🔍 '+t('digA');else if(a&&a.startsWith('chest'))b.textContent='🧰 '+t('chestA');
+ else if(a)b.textContent=a==='fish'?'🎣 '+t('fishA'):'🧺 '+t('pickA')+' '+(a==='pick:flower'?'🌸':ITEMS[a.slice(5)].e)}
+function doAct(){ac();if(!curAct)return;if(curAct.startsWith('dig')||curAct.startsWith('chest')){doTreasure(curAct);return}if(curAct==='fish'){startFish();return}
  if(performance.now()-lastPick<1100)return;lastPick=performance.now();
  let id=curAct.slice(5);if(id==='flower'){const r=Math.random();id=r<.03?'clover':['rose','tulip','sunflower','daisy','hibiscus'][Math.floor(Math.random()*5)]}
  const isNew=addItem(id);sfx.pop();parts.push({x:me.x,y:me.y-50,vx:0,vy:-30,life:1.5,ch:'+'+ITEMS[id].e,sz:20});
@@ -1083,7 +1086,7 @@ function drawFishLine(tm){if(!fishing||me.scene!=='forest')return;const tx=me.x+
  cx.fillStyle='#e5484d';cx.beginPath();cx.arc(fishing.bx,fishing.by+bob,3.5,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(fishing.bx,fishing.by+bob,3.5,0,Math.PI);cx.fill()}
 
 /* ---------- bag & gifts ---------- */
-function renderBag(){const g=$('#bagGrid');g.innerHTML='';const all=[...FISH,...GATHER];const got=all.filter(i=>journal[i.id]).length;
+function renderBag(){const g=$('#bagGrid');g.innerHTML='';const all=[...FISH,...GATHER,...TREASURE];const got=all.filter(i=>journal[i.id]).length;
  $('#bagTitle').textContent=`🎒 ${t('bag')} · ${got}/${all.length} ${t('collected')}`;
  for(const it of all){const n=inv[it.id]||0,known=journal[it.id];const b=document.createElement('button');b.className='bagItem'+(n?'':' empty')+(selBag===it.id?' on':'');
   if(selBag===it.id)b.style.outline='3px solid #ff6a88';
@@ -1584,7 +1587,50 @@ function tapCats(x,y){if(bcVisible()&&Math.hypot(bc.x-x,bc.y-14-y)<34){openChat(
 function setupPrivacy(){roomRef.child('owner').transaction(v=>v||uid);roomRef.child('owner').on('value',s=>{ownerUid=s.val()})}
 $('#claimCat').onclick=()=>{if(roomRef){roomRef.child('owner').set(uid);toast('🐈‍⬛ ✓')}};
 
-genWorld();spawnAnimals();renderGround();resize();boot();requestAnimationFrame(frame);
+/* =================== TREASURE HUNT =================== */
+Object.assign(L.en,{digA:'Dig',chestA:'Open chest',found:'You found',chestEmpty:'This chest is empty — come back later!'});
+Object.assign(L.tr,{digA:'Kaz',chestA:'Sandığı aç',found:'Buldun:',chestEmpty:'Bu sandık boş — sonra tekrar gel!'});
+TREASURE=[
+ {id:'shell',e:'🐚',n:['Seashell','Deniz kabuğu'],w:20},{id:'feather',e:'🪶',n:['Feather','Tüy'],w:18},{id:'coin',e:'🪙',n:['Old coin','Eski para'],w:16},
+ {id:'oldkey',e:'🗝️',n:['Old key','Eski anahtar'],w:12},{id:'mappiece',e:'🗺️',n:['Treasure map piece','Hazine haritası parçası'],w:8},{id:'fossil',e:'🦴',n:['Dino bone','Dinozor kemiği'],w:7},
+ {id:'compass',e:'🧭',n:['Compass','Pusula'],w:6},{id:'teapot',e:'🫖',n:['Tiny teapot','Minik çaydanlık'],w:6},{id:'pearl',e:'🦪',n:['Pearl oyster','İnci istiridyesi'],w:6},
+ {id:'amber',e:'🟠',n:['Amber','Kehribar'],w:6},{id:'nazar',e:'🧿',n:['Evil eye bead','Nazar boncuğu'],w:5},{id:'hourglass',e:'⏳',n:['Hourglass','Kum saati'],w:5},
+ {id:'bottle',e:'💌',n:['Letter in a bottle','Şişede mektup'],w:5},{id:'ring',e:'💍',n:['Lost ring','Kayıp yüzük'],w:4},{id:'goldacorn',e:'🌰',n:['Golden acorn','Altın palamut'],w:4},
+ {id:'gem',e:'💎',n:['Diamond','Elmas'],w:3},{id:'crystal',e:'🔮',n:['Crystal ball','Kristal küre'],w:3},{id:'crown2',e:'👑',n:['Lost crown','Kayıp taç'],w:1.5},
+ {id:'starfrag',e:'🌠',n:['Star fragment (night)','Yıldız parçası (gece)'],w:6,cond:s=>s.dark>.4},{id:'sunstone',e:'🌞',n:['Sunstone (sunset)','Güneş taşı (gün batımı)'],w:6,cond:s=>s.gold>.12}
+];
+TREASURE.forEach(i=>ITEMS[i.id]=i);
+const digSpots=[];
+function newDigSpot(){for(let i=0;i<80;i++){const x=(4+Math.random()*(MW-8))*TS,y=(6+Math.random()*(MH-11))*TS;const tt=tileAt(Math.floor(x/TS),Math.floor(y/TS));
+  if(blocked(x,y)||tt===WATER||tt===DECK)continue;if(Math.hypot(x-HX,y-HY)<120)continue;return{x,y,p:Math.random()*9}}return null}
+function initTreasure(){for(let i=0;i<32;i++){const s=newDigSpot();if(s)digSpots.push(s)}
+ // a few spots always near home so it is easy to start
+ [[44,44],[49,40],[40,39],[47,47]].forEach(([tx,ty])=>{const p=grassSpot(tx,ty,1.5);digSpots.push({x:p.x,y:p.y,p:Math.random()*9})})}
+const CHESTS=[[5,12],[85,13],[5,63],[85,63],[30,20],[70,58],[58,8]].map(([x,y],i)=>({k:'chest',x:x*TS,y:y*TS,i}));
+const chestReady=ch=>{const t=store.get('chest'+ch.i)||0;return Date.now()-t>30*60000};
+function rollTreasure(rare){const s=curSky||{dark:0,gold:0};const pool=TREASURE.filter(f=>(!f.cond||f.cond(s))&&(!rare||f.w<=6));const tot=pool.reduce((a,f)=>a+f.w,0);let r=Math.random()*tot;for(const f of pool){r-=f.w;if(r<=0)return f.id}return pool[0].id}
+function treasureAct(){for(const ch of CHESTS)if(Math.hypot(ch.x-me.x,ch.y-me.y)<46)return'chest:'+ch.i;
+ for(let i=0;i<digSpots.length;i++)if(Math.hypot(digSpots[i].x-me.x,digSpots[i].y-me.y)<34)return'dig:'+i;return null}
+function reveal(id,x,y,big){const it=ITEMS[id],isNew=addItem(id);sfx.chime();
+ for(let i=0;i<(big?16:8);i++)parts.push({x,y:y-10,vx:(Math.random()-.5)*90,vy:-50-Math.random()*50,life:1.1,ch:i%2?'✨':'🟫',sz:big?14:10});
+ parts.push({x,y:y-40,vx:0,vy:-22,life:2.2,ch:it.e,sz:28});toast(`${t('found')} ${it.e} ${nm(it.n)}!${isNew?' ✨'+t('newT'):''}`)}
+function doTreasure(a){const [kind,idx]=a.split(':');
+ if(kind==='dig'){const sp=digSpots[+idx];if(!sp)return;digSpots.splice(+idx,1);setState('sit');tone(220,.15,'triangle',.08,160);
+  for(let i=0;i<6;i++)parts.push({x:sp.x,y:sp.y,vx:(Math.random()-.5)*60,vy:-30,life:.5,ch:'💨',sz:10});
+  setTimeout(()=>{reveal(rollTreasure(false),sp.x,sp.y,false);setState('idle')},650);setTimeout(()=>{const s=newDigSpot();if(s)digSpots.push(s)},20000)}
+ else{const ch=CHESTS[+idx];if(!chestReady(ch)){toast('🧰 '+t('chestEmpty'));return}store.set('chest'+ch.i,Date.now());
+  reveal(rollTreasure(true),ch.x,ch.y,true);setTimeout(()=>reveal(rollTreasure(false),ch.x+10,ch.y,false),700)}
+ updateAct()}
+function drawDigSpots(tm){const vw=W/Z,vh=H/Z;for(const s of digSpots){if(s.x<camX-20||s.x>camX+vw+20||s.y<camY-20||s.y>camY+vh+20)continue;
+  cx.fillStyle='rgba(110,80,50,.55)';cx.beginPath();cx.ellipse(s.x,s.y,9,4,0,0,7);cx.fill();cx.fillStyle='rgba(80,55,35,.6)';for(const [dx,dy] of[[-4,-1],[3,0],[0,-2]]){cx.beginPath();cx.arc(s.x+dx,s.y+dy,1.4,0,7);cx.fill()}
+  const tw=(Math.sin(tm*3+s.p)+1)/2;cx.save();cx.translate(s.x+Math.sin(s.p)*3,s.y-8-tw*2);cx.rotate(tm+s.p);cx.globalAlpha=.4+tw*.6;cx.fillStyle='#fff6b0';star(cx,0,0,3+tw*3);cx.restore();cx.globalAlpha=1}}
+function drawChest(c,ch,tm){const x=ch.x,y=ch.y,open=!chestReady(ch);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x,y+1,17,5,0,0,7);c.fill();
+ c.fillStyle='#8a5a32';rr(c,x-15,y-16,30,16,3);c.fillStyle='#d4a548';c.fillRect(x-15,y-10,30,3);c.fillRect(x-2,y-14,4,9);
+ if(open){c.fillStyle='#6d4426';c.beginPath();c.moveTo(x-15,y-16);c.lineTo(x-13,y-28);c.lineTo(x+13,y-28);c.lineTo(x+15,y-16);c.fill();c.fillStyle='#3a2414';c.fillRect(x-13,y-17,26,3)}
+ else{c.fillStyle='#9c6a3e';c.beginPath();c.moveTo(x-15,y-16);c.quadraticCurveTo(x,y-28,x+15,y-16);c.fill();c.fillStyle='#d4a548';c.fillRect(x-2,y-22,4,6);
+  const tw=(Math.sin(tm*2.5+ch.i)+1)/2;c.globalAlpha=tw;c.fillStyle='#fff6b0';star(c,x+12,y-24,3+tw*2);star(c,x-11,y-20,2+tw*1.5);c.globalAlpha=1}}
+
+genWorld();spawnAnimals();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();resize();boot();requestAnimationFrame(frame);
 </script>
 </body>
 </html>

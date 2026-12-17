@@ -1704,10 +1704,6 @@ function drawDigSpots(tm){const vw=W/Z,vh=H/Z;for(const s of digSpots){if(!spotL
   cx.fillStyle='rgba(110,80,50,.55)';cx.beginPath();cx.ellipse(s.x,s.y,9,4,0,0,7);cx.fill();cx.fillStyle='rgba(80,55,35,.6)';for(const [dx,dy] of[[-4,-1],[3,0],[0,-2]]){cx.beginPath();cx.arc(s.x+dx,s.y+dy,1.4,0,7);cx.fill()}
   const tw=(Math.sin(tm*3+s.p)+1)/2;cx.save();cx.translate(s.x+Math.sin(s.p)*3,s.y-8-tw*2);cx.rotate(tm+s.p);cx.globalAlpha=.4+tw*.6;cx.fillStyle='#fff6b0';star(cx,0,0,3+tw*3);cx.restore();cx.globalAlpha=1}}
 function setupHunt(){roomRef.child('hunt/'+uid).on('value',s=>{hunt=s.val()||{};updateAct();if(!$('#bag').classList.contains('hidden'))renderBag()})}
-function huntHintsHTML(){const left=[...digSpots.filter(s=>!hunt[s.id]).map(s=>s.h),...CHESTS.filter(c=>!hunt[c.item]).map(c=>c.h)];
- const n=huntCount();let h=`<div style="margin-top:10px;font-weight:800">🗺️ ${t('huntT')} · ${n}/${TREASURE.length}</div>`;
- if(!left.length)return h+`<div class="hint">${t('huntDone')}</div>`;
- return h+`<div class="hint" style="margin-bottom:4px">${t('huntHint')}</div>`+left.map(x=>`<div style="font-size:12.5px;padding:2px 0">❔ ${escapeHtml(nm(x))}</div>`).join('')}
 function drawChest(c,ch,tm){const x=ch.x,y=ch.y,open=!chestReady(ch);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x,y+1,17,5,0,0,7);c.fill();
  c.fillStyle='#8a5a32';rr(c,x-15,y-16,30,16,3);c.fillStyle='#d4a548';c.fillRect(x-15,y-10,30,3);c.fillRect(x-2,y-14,4,9);
  if(open){c.fillStyle='#6d4426';c.beginPath();c.moveTo(x-15,y-16);c.lineTo(x-13,y-28);c.lineTo(x+13,y-28);c.lineTo(x+15,y-16);c.fill();c.fillStyle='#3a2414';c.fillRect(x-13,y-17,26,3)}
@@ -1911,7 +1907,44 @@ function showFsHelp(){const tr=LANG==='tr';$('#fsT').textContent=tr?'Tam ekran':
  $('#fsHelp').classList.remove('hidden')}
 $('#fsOk').onclick=()=>$('#fsHelp').classList.add('hidden');
 addEventListener('resize',()=>{if(innerWidth>innerHeight)setTimeout(()=>window.scrollTo(0,0),100)});
-genWorld();spawnAnimals();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();resize();boot();requestAnimationFrame(frame);
+/* --- 80 more treasures, each in one place --- */
+const MORE=[['violin','🎻','Violin','Keman'],['trumpet','🎺','Trumpet','Trompet'],['yoyo','🪀','Yo-yo','Yoyo'],['kite','🪁','Kite','Uçurtma'],['puzzle','🧩','Puzzle piece','Yapboz parçası'],
+['dice','🎲','Lucky dice','Şanslı zar'],['joker','🃏','Joker card','Joker kartı'],['tinybear','🧸','Tiny teddy','Minik oyuncak ayı'],['matryoshka','🪆','Nesting doll','Matruşka'],['vase','🏺','Ancient vase','Antik vazo'],
+['stonehead','🗿','Stone head','Taş kafa'],['shield','🛡️','Old shield','Eski kalkan'],['boomerang','🪃','Boomerang','Bumerang'],['goldbell','🔔','Golden bell','Altın çan'],['horn','📯','Hunting horn','Av borusu'],
+['candle','🕯️','Old candle','Eski mum'],['kandil','🪔','Oil lamp','Kandil'],['scroll','📜','Ancient scroll','Antik parşömen'],['storybook','📖','Storybook','Masal kitabı'],['oldletter','✉️','Old letter','Eski mektup'],
+['pen','🖋️','Fountain pen','Dolma kalem'],['magnifier','🔍','Magnifying glass','Büyüteç'],['anchor','⚓','Little anchor','Küçük çapa'],['magnet','🧲','Magnet','Mıknatıs'],['gear','⚙️','Brass gear','Pirinç dişli'],
+['alarm','⏰','Alarm clock','Çalar saat'],['camera','📷','Old camera','Eski fotoğraf makinesi'],['radio','📻','Pocket radio','Cep radyosu'],['headphones','🎧','Headphones','Kulaklık'],['disc','💿','Shiny disc','Parlak disk'],
+['joystick','🕹️','Joystick','Oyun kolu'],['umbrella','🌂','Umbrella','Şemsiye'],['tophat','🎩','Tiny top hat','Minik silindir şapka'],['spectacles','👓','Spectacles','Gözlük'],['glove','🧤','Lost glove','Kayıp eldiven'],
+['scarf','🧣','Lost scarf','Kayıp atkı'],['sneaker','👟','Sneaker','Spor ayakkabı'],['ribbon','🎀','Ribbon','Kurdele'],['handmirror','🪞','Hand mirror','El aynası'],['comb','🪮','Comb','Tarak'],
+['spool','🧵','Thread spool','İplik makarası'],['needle','🪡','Sewing needle','Dikiş iğnesi'],['yarnball','🧶','Lost yarn','Kayıp yün'],['honey','🍯','Honey jar','Bal kavanozu'],['salt','🧂','Salt shaker','Tuzluk'],
+['coffee','☕','Turkish coffee cup','Türk kahvesi fincanı'],['simit','🥯','Simit','Simit'],['candy','🍬','Candy','Şeker'],['lollipop','🍭','Lollipop','Lolipop'],['cupcake','🧁','Cupcake','Kek'],
+['cookie','🍪','Cookie','Kurabiye'],['chocolate','🍫','Chocolate','Çikolata'],['apple','🍎','Red apple','Kırmızı elma'],['pear','🍐','Pear','Armut'],['peach','🍑','Peach','Şeftali'],
+['lemon','🍋','Lemon','Limon'],['coconut','🥥','Coconut','Hindistan cevizi'],['pepper','🌶️','Chili pepper','Acı biber'],['carrot','🥕','Carrot','Havuç'],['corn','🌽','Corn','Mısır'],
+['peanut','🥜','Peanut','Fıstık'],['lotus','🪷','Lotus','Nilüfer'],['wheat','🌾','Wheat','Buğday'],['maple','🍁','Maple leaf','Akçaağaç yaprağı'],['nest','🪺','Bird nest','Kuş yuvası'],
+['egg','🥚','Speckled egg','Benekli yumurta'],['ladybug','🐞','Ladybug','Uğur böceği'],['papercraft','🦋','Paper butterfly','Kâğıt kelebek'],['pawcharm','🐾','Paw charm','Pati tılsımı'],['snowcrystal','❄️','Snowflake crystal','Kar tanesi kristali'],
+['moon','🌙','Moon charm','Ay tılsımı'],['goldstar','⭐','Gold star','Altın yıldız'],
+['planet','🪐','Tiny planet','Minik gezegen'],['meteor','☄️','Meteorite','Göktaşı'],['rainbow','🌈','Rainbow crystal','Gökkuşağı kristali'],['ember','🔥','Ember stone','Kor taşı'],['mystery','🎁','Mystery gift','Sürpriz hediye'],
+['moneybag','💰','Bag of gold','Altın kesesi'],['trophy','🏆','Golden trophy','Altın kupa'],['sapphire','🔷','Sapphire','Safir'],['ruby','♦️','Ruby','Yakut'],['emerald','💚','Emerald heart','Zümrüt kalp']];
+const LMK=[[45,41,'the campfire','Kamp ateşinin'],[52,36,'the cottage','Kulübenin'],[44.5,6,'the Lookout','Seyir tepesinin'],[72,47,'the pond','Göletin'],[18,50,'the meadow','Çayırın'],[74,62,'the stream','Derenin']];
+const DIRS=[['east','doğusunda'],['south-east','güneydoğusunda'],['south','güneyinde'],['south-west','güneybatısında'],['west','batısında'],['north-west','kuzeybatısında'],['north','kuzeyinde'],['north-east','kuzeydoğusunda']];
+function hintFor(tx,ty,chest){let best=null,bd=1e9;for(const l of LMK){const d=Math.hypot(l[0]-tx,l[1]-ty);if(d<bd){bd=d;best=l}}
+ const a=Math.atan2(ty-best[1],tx-best[0]),k=((Math.round(a/(Math.PI/4))%8)+8)%8,[den,dtr]=DIRS[k];
+ const en=bd<6?`Just ${den} of ${best[2]}`:bd<14?`${den[0].toUpperCase()+den.slice(1)} of ${best[2]}`:`Far ${den} of ${best[2]}`;
+ const tr=`${best[3]} ${bd<6?'hemen ':bd<14?'':'epey '}${dtr}`;
+ return chest?[`In a chest — ${en[0].toLowerCase()+en.slice(1)}`,`Bir sandıkta — ${tr}`]:[en,tr]}
+function addMoreTreasure(){const rng=mulberry32(31337),used=[...HUNT.map(h=>[h.x,h.y]),...CHESTS.map(c=>[c.x/TS,c.y/TS])],spots=[];let tries=0;
+ while(spots.length<MORE.length&&tries<20000){tries++;const tx=4+rng()*(MW-8),ty=6+rng()*(MH-10.5),x=tx*TS,y=ty*TS,tt=tileAt(Math.floor(tx),Math.floor(ty));
+  if(blocked(x,y)||tt===WATER||tt===DECK)continue;if(Math.hypot(x-HX,y-HY)<110)continue;if(used.some(([ux,uy])=>Math.hypot(ux-tx,uy-ty)<(tries<12000?3.4:2.4)))continue;used.push([tx,ty]);spots.push([tx,ty])}
+ MORE.forEach(([id,e,en,tr],i)=>{const it={id,e,n:[en,tr],w:1};TREASURE.push(it);ITEMS[id]=it;const sp=spots[i]||[45+(i%5),43];const isChest=i>=MORE.length-13,h=hintFor(sp[0],sp[1],isChest);
+  if(isChest)CHESTS.push({k:'chest',x:sp[0]*TS,y:sp[1]*TS,i:CHESTS.length,item:id,h});else HUNT.push({id,x:sp[0],y:sp[1],h})})}
+Object.assign(L.en,{closest:'Closest clues to you:',moreHidden:'more still hidden'});Object.assign(L.tr,{closest:'Sana en yakın ipuçları:',moreHidden:'tane daha saklı'});
+function huntHintsHTML(){const left=[...digSpots.filter(s=>!hunt[s.id]).map(s=>({h:s.h,x:s.x,y:s.y})),...CHESTS.filter(c=>!hunt[c.item]).map(c=>({h:c.h,x:c.x,y:c.y}))];
+ left.sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y));
+ const n=huntCount();let h=`<div style="margin-top:10px;font-weight:800">🗺️ ${t('huntT')} · ${n}/${TREASURE.length}</div>`;
+ if(!left.length)return h+`<div class="hint">${t('huntDone')}</div>`;
+ return h+`<div class="hint" style="margin-bottom:4px">${t('closest')}</div>`+left.slice(0,12).map(x=>`<div style="font-size:12.5px;padding:2px 0">❔ ${escapeHtml(nm(x.h))}</div>`).join('')+(left.length>12?`<div class="hint">… ${left.length-12} ${t('moreHidden')}</div>`:'')}
+
+genWorld();spawnAnimals();addMoreTreasure();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();resize();boot();requestAnimationFrame(frame);
 </script>
 </body>
 </html>

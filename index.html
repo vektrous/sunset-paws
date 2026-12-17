@@ -896,7 +896,7 @@ function updateFriend(){
   $('#typingLbl').textContent=o.online&&o.typing?`${o.name} ${t('typing')}`:'';
 }
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(s){const d=document.createElement('div');d.className='toast card';d.textContent=s;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),4500)}
+const toastSeen=new Map();function toast(s){const now=Date.now();if(toastSeen.get(s)>now-8000)return;toastSeen.set(s,now);const box=$('#toasts');const d=document.createElement('div');d.className='toast card';d.textContent=s;box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.remove(),4500)}
 function notify(body){try{if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('🐾 Sunset Paws',{body,tag:'ww'+body.slice(0,10)});n.onclick=()=>{window.focus();n.close()}}}catch(e){}}
 
 const EMOTES=[['dance','💃'],['sit','🪑'],['sleep','😴'],['wave','👋'],['love','❤️'],['kiss','😘'],['view','🌅']];
@@ -2168,7 +2168,7 @@ function ckMoves(b,s,only){const caps=[],steps=[];for(let i=0;i<64;i++){if(only>
 function ckPlay(g,f,to){const ms=ckMoves(g.b,g.turn,g.chain);const m=ms.find(m=>m.f===f&&m.t===to);if(!m)return false;const a=[...g.b];a[to]=a[f];a[f]='.';if(m.cap!=null)a[m.cap]='.';
  let crowned=false;if(a[to]==='r'&&to<8){a[to]='R';crowned=true}if(a[to]==='w'&&to>=56){a[to]='W';crowned=true}g.b=a.join('');g.last=to;g.lf=f;
  if(m.cap!=null&&!crowned&&ckMoves(g.b,g.turn,to).some(x=>x.cap!=null)){g.chain=to;return}
- g.chain=-1;g.turn^=1;if(!ckMoves(g.b,g.turn,-1).length)endGame(g,1-g.turn)}
+ g.nc=(m.cap!=null||crowned)?0:(g.nc||0)+1;g.chain=-1;g.turn^=1;if(!ckMoves(g.b,g.turn,-1).length)endGame(g,1-g.turn);else if(g.nc>=80)endGame(g,2)}
 function ckBot(g){const ms=ckMoves(g.b,g.turn,g.chain);let best=null,bs=-1e9;for(const m of ms){let sc=Math.random();if(m.cap!=null)sc+=5;const a=[...g.b];a[m.t]=a[m.f];a[m.f]='.';if(m.cap!=null)a[m.cap]='.';
   const opp=ckMoves(a.join(''),1-g.turn,-1);if(opp.some(o=>o.cap===m.t))sc-=3;if((g.turn===0&&m.t<8)||(g.turn===1&&m.t>=56))sc+=2;if(sc>bs){bs=sc;best=m}}return best}
 /* ---------- chess ---------- */
@@ -2197,7 +2197,7 @@ function chMoves(b,w,cr,ep){const out=[];const own=ch=>ch!=='.'&&isW(ch)===w,en=
  return out.filter(m=>!inCheck(chApply(b,m),w))}
 function chPlay(g,f,to){const w=g.turn===0;const m=chMoves(g.b,w,g.cr||'',g.ep).find(m=>m.f===f&&m.t===to);if(!m)return false;const p=g.b[f],cap=g.b[to];g.b=chApply(g.b,m);g.ep=m.dbl?(f+to)/2:-1;
  let cr=g.cr||'';if(p==='K')cr=cr.replace(/[KQ]/g,'');if(p==='k')cr=cr.replace(/[kq]/g,'');for(const[sq,ch]of[[63,'K'],[56,'Q'],[7,'k'],[0,'q']])if(f===sq||to===sq)cr=cr.replace(ch,'');g.cr=cr;
- g.last=to;g.lf=f;g.turn^=1;const nw=g.turn===0;if(!chMoves(g.b,nw,g.cr,g.ep).length)endGame(g,inCheck(g.b,nw)?1-g.turn:2);
+ g.hm=(cap!=='.'||p.toLowerCase()==='p')?0:(g.hm||0)+1;g.last=to;g.lf=f;g.turn^=1;const nw=g.turn===0;if(g.hm>=100){endGame(g,2);return}if(!chMoves(g.b,nw,g.cr,g.ep).length)endGame(g,inCheck(g.b,nw)?1-g.turn:2);
  else{const pcs=g.b.replace(/[.kK]/g,'');if(!pcs.length||(pcs.length===1&&/[nNbB]/.test(pcs)))endGame(g,2)}}
 function chBot(g){const w=g.turn===0;const ms=chMoves(g.b,w,g.cr||'',g.ep);let best=null,bs=-1e9;for(const m of ms){const p=g.b[m.f].toLowerCase(),cap=g.b[m.t];let sc=Math.random()*.6;if(cap!=='.')sc+=PV[cap.toLowerCase()]*1.1;if(m.ep)sc+=1;
   const nb=chApply(g.b,m);if(attacked(nb,m.t,!w))sc-=PV[p]*(attacked(nb,m.t,w)?.5:1);if(inCheck(nb,!w))sc+=.4;if(!chMoves(nb,!w,'',-1).length&&inCheck(nb,!w))sc+=100;if(p==='p'&&(m.t<8||m.t>=56))sc+=8;if(m.cs)sc+=.8;

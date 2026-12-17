@@ -1269,7 +1269,7 @@ function updateAnimals(dt,tm){if(me.scene!=='forest')return;
   const flee=(c,dist)=>{const dx=a.x-c.x,dy=a.y-c.y,d=Math.hypot(dx,dy)||1;a.tx=a.x+dx/d*dist;a.ty=a.y+dy/d*dist};
   if(a.k!=='beaver'){
    if(a.st==='follow'){if(a.t<=0||!nc.c){a.st='idle';a.t=1;a.z=0}else{a.tx=nc.c.x+(a.x<nc.c.x?-38:38);a.ty=nc.c.y+10;a.ph+=dt*9;if(a.k==='rabbit'||a.k==='robin')a.z=Math.abs(Math.sin(a.ph))*6;goTo(a.k==='turtle'?25:a.k==='hedgehog'?45:a.k==='mouse'?160:140);if(Math.random()<dt*.7)parts.push({x:a.x,y:a.y-26,vx:0,vy:-16,life:1.1,ch:'💕',sz:10})}continue}
-   if(nc.c&&nc.d<75){if(a.st!=='greet'){a.st='greet';a.gt=1.5;a.z=0}a.dir=nc.c.x<a.x?-1:1;a.gt+=dt;if(a.gt>2.6){a.gt=0;parts.push({x:a.x,y:a.y-28,vx:0,vy:-16,life:1.2,ch:'💕',sz:11})}continue}
+   if(nc.c&&nc.d<110){if(a.st!=='greet'){a.st='greet';a.gt=1.5;a.z=0}a.dir=nc.c.x<a.x?-1:1;a.gt+=dt;if(a.gt>2.6){a.gt=0;parts.push({x:a.x,y:a.y-28,vx:0,vy:-16,life:1.2,ch:'💕',sz:11})}continue}
    if(a.st==='greet'){a.st='idle';a.t=.8}}
   switch(a.k){
   case 'rabbit':
@@ -1295,7 +1295,7 @@ function updateAnimals(dt,tm){if(me.scene!=='forest')return;
    else{a.z=0;if(a.t<=0){if(a.st==='graze'||R2()<.5){a.st='walk';wander();a.t=8}else{a.st='graze';a.t=3+R2()*4}}}
    break;
   case 'fox':
-   if(a.st==='trot'){a.ph+=dt*9;if(goTo(nc.d<120?110:65)||a.t<=0){a.st=R2()<.4?'sit':'idle';a.t=2+R2()*4}}
+   if(a.st==='trot'){a.ph+=dt*9;if(goTo(65)||a.t<=0){a.st=R2()<.4?'sit':'idle';a.t=2+R2()*4}}
    else if(a.t<=0){a.st='trot';wander();a.t=12}
    break;
   case 'hedgehog':

@@ -330,6 +330,7 @@ body.pano #chat,body.pano #pub{height:40%}
   <button class="big" id="notifBtn" style="margin-top:4px;font-size:14px;padding:10px"></button>
   <label><input type="checkbox" id="soundIn" checked> 🔊 Sound / Ses</label>
   <button class="big" id="sClose"></button>
+  <a class="big" id="guideLink" href="guide/" target="_blank" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:linear-gradient(135deg,#6bcf7f,#2fa86a);color:#fff">📖 Oyun rehberi</a>
   <button class="big" id="claimCat" style="background:#3a3346;font-size:13px;padding:8px;margin-top:8px"></button>
   <button class="big" id="sLogout" style="background:#b9a8bd;font-size:13px;padding:8px;margin-top:8px"></button>
 </div></div>
@@ -1044,12 +1045,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){markSeen(
 /* ---------------- settings ---------------- */
 function buildSky(){const sel=$('#skyIn');sel.innerHTML='';const opts=[['fast',t('fast')]];const seen=new Set();
   const add=(tz,who)=>{if(!tz||seen.has(tz))return;seen.add(tz);opts.push([tz,`${t('skyOf')} ${tz.split('/').pop().replace('_',' ')} (${who})`])};
-  add(profile.tz,profile.lang==='tr'?'🇹🇷':'🇺🇸');const o=other();if(o)add(o.tz,o.lang==='tr'?'🇹🇷':'🇺🇸');if(!seen.has('Europe/Istanbul'))add('Europe/Istanbul','Türkiye');if(skyMode!=='fast')add(skyMode,'…');
+  add(profile.tz,profile.lang==='tr'?'🇹🇷':'🇺🇸');const o=other();if(o)add(o.tz,o.lang==='tr'?'🇹🇷':'🇺🇸');if(!seen.has('Europe/Istanbul'))add('Europe/Istanbul','Türkiye');if(skyMode!=='fast'&&!String(skyMode).startsWith('fix:'))add(skyMode,'…');
   for(const k of ['sunrise','day','sunset','evening','night','stars'])opts.push(['fix:'+k,(k==='sunrise'?'🌅 ':k==='day'?'☀️ ':k==='sunset'?'🌇 ':k==='evening'?'🌆 ':k==='stars'?'✨ ':'🌙 ')+nm(TLBL[k])]);
   for(const [v,n] of opts){const op=document.createElement('option');op.value=v;op.textContent=n;sel.appendChild(op)}sel.value=skyMode;
   const own=isOwnerCat(me);sel.disabled=!own;$('#sSkyHint').textContent=own?t('skyHint'):t('onlyCreator')}
 function updateNotifBtn(){const b=$('#notifBtn');if(!('Notification' in window)){b.textContent='—';return}b.textContent=Notification.permission==='granted'?t('notifOn'):Notification.permission==='denied'?t('notifDenied'):t('notifAsk')}
-function buildSettings(){$('#sTitle').textContent='⚙️ '+t('settings');$('#sSkyL').textContent='🌅 '+t('sky');$('#sSkyHint').textContent=t('skyHint');$('#sColorL').textContent='🐱 '+t('color');$('#sNotifL').textContent='🔔 '+t('notif');$('#sClose').textContent=t('close');$('#sLogout').textContent=t('logout');$('#claimCat').textContent=t('claimCat');
+function buildSettings(){const gl=$('#guideLink');if(gl)gl.textContent=LANG==='tr'?'📖 Oyun rehberi':'📖 Game guide (Turkish)';$('#sTitle').textContent='⚙️ '+t('settings');$('#sSkyL').textContent='🌅 '+t('sky');$('#sSkyHint').textContent=t('skyHint');$('#sColorL').textContent='🐱 '+t('color');$('#sNotifL').textContent='🔔 '+t('notif');$('#sClose').textContent=t('close');$('#sLogout').textContent=t('logout');$('#claimCat').textContent=t('claimCat');
   buildColorPick($('#colorPick2'),profile.color,c=>{profile.color=c;me.color=c;store.set('profile',profile);playerRef&&playerRef.update({color:c})});buildSky();updateNotifBtn()}
 $('#skyIn').onchange=e=>{roomRef&&roomRef.child('settings/sky').set(e.target.value)};
 $('#notifBtn').onclick=()=>{if('Notification' in window)Notification.requestPermission().then(updateNotifBtn)};
@@ -1096,9 +1097,9 @@ function boot(){
   const p=store.get('profile');if(p&&p.name&&p.room){profile=p;start()}else showLogin();
 }
 /* =================== EXPANSION: home, wardrobe, fishing, gathering, gifts =================== */
-Object.assign(L.en,{wardrobe:'Wardrobe',hats:'Hats',glasses:'Glasses',neckT:'Neck',backT:'Back',fur:'Fur',save:'Save outfit',bag:'Bag & collection',give:'Give to',gaveYou:'gave you',youGave:'You gave',emptyBag:'Tap an item you own to gift it. Go fishing 🎣 at the pond or pick 🌸 in the meadow!',fishA:'Fish',pickA:'Pick',exitHome:'Go outside',decorate:'Decorate',doneD:'Done',wallT:'Wall',floorT:'Floor',furniture:'Furniture',castWait:'🎣 Waiting for a bite…',bite:'❗ BITE! Tap now!',caught:'You caught',gotAway:'It got away… 💨',tooEarly:'Too early — it swam off!',again:'🎣 Cast again',stopF:'Stop',reel:'Reel in!',newT:'NEW!',collected:'collected',tapPlace:'Tap the room to place it ✨',noLove:'Your love needs to join first',welcome:'Welcome'});
+Object.assign(L.en,{wardrobe:'Wardrobe',hats:'Hats',glasses:'Glasses',neckT:'Neck',backT:'Back',fur:'Fur',save:'Save outfit',bag:'Bag & collection',give:'Give to',gaveYou:'gave you',youGave:'You gave',emptyBag:'Tap an item you own to gift it. Go fishing 🎣 at the pond or pick 🌸 in the meadow!',fishA:'Fish',pickA:'Pick',exitHome:'Go outside',decorate:'Decorate',doneD:'Done',wallT:'Wall',floorT:'Floor',furniture:'Furniture',castWait:'🎣 Waiting for a bite…',bite:'❗ BITE! Tap now!',caught:'You caught',gotAway:'It got away… 💨',tooEarly:'Too early — it swam off!',again:'🎣 Cast again',stopF:'Stop',reel:'Reel in!',newT:'NEW!',collected:'collected',tapPlace:'Tap the room to place it ✨',noLove:'Your friend needs to join first',welcome:'Welcome'});
 L.en.places.home='🏠 Our home';
-Object.assign(L.tr,{wardrobe:'Gardırop',hats:'Şapkalar',glasses:'Gözlükler',neckT:'Boyun',backT:'Sırt',fur:'Tüy',save:'Kıyafeti kaydet',bag:'Çanta & koleksiyon',give:'Hediye et:',gaveYou:'sana hediye verdi:',youGave:'Hediye verdin:',emptyBag:'Hediye etmek için sahip olduğun bir eşyaya dokun. Gölette balık tut 🎣 ya da çayırda çiçek topla 🌸!',fishA:'Balık tut',pickA:'Topla',exitHome:'Dışarı çık',decorate:'Dekore et',doneD:'Bitti',wallT:'Duvar',floorT:'Zemin',furniture:'Mobilya',castWait:'🎣 Balık bekleniyor…',bite:'❗ VURDU! Hemen dokun!',caught:'Yakaladın:',gotAway:'Kaçtı… 💨',tooEarly:'Çok erken — yüzüp gitti!',again:'🎣 Tekrar at',stopF:'Bırak',reel:'Çek!',newT:'YENİ!',collected:'toplandı',tapPlace:'Yerleştirmek için odaya dokun ✨',noLove:'Önce sevgilinin katılması gerek',welcome:'Hoş geldin'});
+Object.assign(L.tr,{wardrobe:'Gardırop',hats:'Şapkalar',glasses:'Gözlükler',neckT:'Boyun',backT:'Sırt',fur:'Tüy',save:'Kıyafeti kaydet',bag:'Çanta & koleksiyon',give:'Hediye et:',gaveYou:'sana hediye verdi:',youGave:'Hediye verdin:',emptyBag:'Hediye etmek için sahip olduğun bir eşyaya dokun. Gölette balık tut 🎣 ya da çayırda çiçek topla 🌸!',fishA:'Balık tut',pickA:'Topla',exitHome:'Dışarı çık',decorate:'Dekore et',doneD:'Bitti',wallT:'Duvar',floorT:'Zemin',furniture:'Mobilya',castWait:'🎣 Balık bekleniyor…',bite:'❗ VURDU! Hemen dokun!',caught:'Yakaladın:',gotAway:'Kaçtı… 💨',tooEarly:'Çok erken — yüzüp gitti!',again:'🎣 Tekrar at',stopF:'Bırak',reel:'Çek!',newT:'YENİ!',collected:'toplandı',tapPlace:'Yerleştirmek için odaya dokun ✨',noLove:'Önce arkadaşının katılması gerek',welcome:'Hoş geldin'});
 L.tr.places.home='🏠 Evimiz';
 const nm=a=>a[LANG==='tr'?1:0];
 const sameScene=p=>(p.scene||'forest')===(me.scene||'forest')&&(me.scene!=='house'||(p.room||'living')===(me.room||'living'));
@@ -1748,7 +1749,9 @@ function drawBlackMeow(){if(!bcVisible()||performance.now()-bc.meowT>2600)return
 function tapCats(x,y){if(bcVisible()&&Math.hypot(bc.x-x,bc.y-14-y)<34){openChat(true);return true}
  if(Math.hypot(me.x-x,me.y-18-y)<26){const n=performance.now();if(n-lastMeTap<450){openChat(true);lastMeTap=0;return true}lastMeTap=n}return false}
 function setupPrivacy(){roomRef.child('owner').transaction(v=>v||uid);roomRef.child('owner').on('value',s=>{ownerUid=s.val();if(ownerUid===uid&&profile)roomRef.child('ownerName').set(profile.name)});roomRef.child('ownerName').on('value',s=>{ownerName=s.val()})}
-$('#claimCat').onclick=()=>{if(roomRef){roomRef.child('owner').set(uid);roomRef.child('ownerName').set(profile.name);toast('🐈‍⬛ ✓')}};
+const canClaim=()=>!!profile&&(!ownerName||String(ownerName).trim().toLowerCase()===String(profile.name).trim().toLowerCase());
+setInterval(()=>{const b=$('#claimCat');if(b)b.classList.toggle('hidden',!canClaim())},600);
+$('#claimCat').onclick=()=>{if(!canClaim())return;if(roomRef){roomRef.child('owner').set(uid);roomRef.child('ownerName').set(profile.name);toast('🐈‍⬛ ✓')}};
 
 /* =================== TREASURE HUNT =================== */
 Object.assign(L.en,{digA:'Dig',chestA:'Open chest',found:'You found',chestEmpty:'This chest is empty — come back later!'});
@@ -2577,7 +2580,7 @@ const DISHES=[
  {id:'d_sushi',e:'🍣',n:['Forest sushi','Orman suşisi'],r:{fish:2,leaf:1}},
  {id:'d_moon',e:'🌙',n:['Moonlight soup','Ay ışığı çorbası'],r:{moonkoi:1,shroom:1}},
  {id:'d_feast',e:'🍱',n:['Golden feast','Altın ziyafet'],r:{golden:1,berry:1,shroom:1}},
- {id:'d_cake',e:'🎂',n:['Sweetheart cake','Sevgili pastası'],r:{berry:3,blueberry:2,rose:1}}];
+ {id:'d_cake',e:'🎂',n:['Celebration cake','Kutlama pastası'],r:{berry:3,blueberry:2,rose:1}}];
 DISHES.forEach(d=>{GATHER.push(d);ITEMS[d.id]=d});
 const isDish=id=>id&&id.startsWith('d_');
 function fishHave(){return FISHIDS.reduce((s,k)=>s+(inv[k]||0),0)}

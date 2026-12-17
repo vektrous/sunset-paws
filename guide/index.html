@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gün Batımı Patileri — Oyun Rehberi</title>
+<link rel="icon" href="../icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff8fb1;--rose:#e5484d;--ink:#4a3346;--soft:#8a6f86;--cream:#fff8ef;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#ffd9c2 0,#ffc2d4 260px,#fbeef4 520px,#fbeef4);line-height:1.55;font-weight:600}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 60px}
+header{text-align:center;padding:34px 10px 18px}
+header img{width:84px;height:84px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+h1{font-size:30px;font-weight:900;margin:12px 0 4px}
+header p{margin:0;color:var(--soft);font-size:16px}
+.play{display:inline-block;margin-top:16px;background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;text-decoration:none;font-weight:900;font-size:18px;padding:13px 26px;border-radius:18px;box-shadow:0 6px 16px rgba(229,72,77,.35)}
+nav{background:var(--card);border-radius:20px;padding:14px 16px;margin:8px 0 22px;box-shadow:0 3px 12px rgba(0,0,0,.06)}
+nav b{display:block;font-size:17px;margin-bottom:6px}
+nav a{display:inline-block;margin:4px 6px 4px 0;padding:6px 11px;border-radius:12px;background:#fbeef4;color:var(--ink);text-decoration:none;font-size:14px;font-weight:800}
+section{background:var(--card);border-radius:24px;padding:20px 18px;margin:18px 0;box-shadow:0 3px 14px rgba(0,0,0,.06)}
+h2{font-size:23px;font-weight:900;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h3{font-size:18px;font-weight:900;margin:16px 0 6px}
+p{margin:6px 0}
+ol,ul{padding-left:22px;margin:6px 0}li{margin:5px 0}
+.btn{display:inline-block;background:#fbeef4;border-radius:9px;padding:1px 8px;font-weight:900;white-space:nowrap;border:1px solid #f1d6e3}
+.shots{display:flex;gap:14px;overflow-x:auto;padding:10px 2px 6px;scroll-snap-type:x mandatory}
+figure{margin:0;flex:0 0 auto;width:220px;scroll-snap-align:start}
+figure img{width:220px;border-radius:22px;border:4px solid #2a2333;box-shadow:0 6px 16px rgba(0,0,0,.2);display:block}
+figcaption{font-size:13px;color:var(--soft);text-align:center;margin-top:6px;font-weight:800}
+.tip{background:#fff6d6;border-radius:14px;padding:10px 12px;margin:10px 0;font-size:15px}
+.tip::before{content:'💡 ';}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.grid div{background:#fbeef4;border-radius:14px;padding:9px 10px;font-size:14px}
+.grid b{display:block;font-size:15px}
+footer{text-align:center;color:var(--soft);font-size:14px;margin-top:26px}
+@media (min-width:700px){figure,figure img{width:240px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <img src="../icon-192.png" alt="">
+ <h1>🐾 Gün Batımı Patileri</h1>
+ <p>Kedili ormanda oyunlar, gökyüzü ve sohbet — kısa ve resimli rehber</p>
+ <a class="play" href="../">▶ Oyunu aç</a>
+</header>
+
+<nav><b>📖 İçindekiler</b>
+ <a href="#basla">1. Başlarken</a><a href="#hareket">2. Hareket</a><a href="#mesaj">3. Mesajlar</a><a href="#orman">4. Orman sohbeti</a><a href="#harita">5. Harita</a><a href="#gok">6. Gökyüzü</a><a href="#piknik">7. Piknik oyunları</a><a href="#ates">8. Kamp ateşi</a><a href="#topla">9. Balık & hazine</a><a href="#dolap">10. Dönme dolap</a><a href="#kart">11. Kart yarışı</a><a href="#ev">12. Ev</a><a href="#gardirop">13. Gardırop & çanta</a><a href="#ayar">14. Ayarlar</a><a href="#sorun">15. Sorun olursa</a>
+</nav>
+
+<section id="basla">
+ <h2>🌟 1. Başlarken</h2>
+ <ol>
+  <li>Oyunu aç: <b>vektrous.github.io/sunset-paws</b></li>
+  <li><span class="btn">Dil</span> → <b>Türkçe</b> seç.</li>
+  <li><span class="btn">Adın</span> kutusuna adını yaz.</li>
+  <li><span class="btn">Kedini seç</span> — beğendiğin kediye dokun.</li>
+  <li><span class="btn">Gizli oda kodu</span> — sana verilen kodu <b>aynen</b> yaz (büyük/küçük harf ve boşluk dahil).</li>
+  <li><span class="btn">Ormana gir 🐾</span> düğmesine bas.</li>
+ </ol>
+ <div class="shots"><figure><img src="01_giris.jpg" alt=""><figcaption>Giriş ekranı</figcaption></figure></div>
+ <h3>📱 Telefonda uygulama gibi kullan</h3>
+ <ul>
+  <li><b>iPhone (Safari):</b> alttaki <b>Paylaş</b> düğmesi (⬆️ kare) → <b>Ana Ekrana Ekle</b>.</li>
+  <li><b>Android (Chrome):</b> sağ üstteki <b>⋮</b> → <b>Ana ekrana ekle</b>.</li>
+ </ul>
+ <div class="tip">Bir dahaki sefere sadece ana ekrandaki kedi simgesine dokun — adın ve kodun hatırlanır.</div>
+</section>
+
+<section id="hareket">
+ <h2>🐈 2. Hareket ve hareketler</h2>
+ <ul>
+  <li><b>Telefonda:</b> sol alttaki yuvarlak <b>joystick</b>'i parmağınla sürükle.</li>
+  <li><b>Bilgisayarda:</b> <b>ok tuşları</b> veya <b>W A S D</b>.</li>
+  <li>Yere dokunursan kedin oraya yürür.</li>
+ </ul>
+ <p>Alttaki düğmeler kedine hareket yaptırır:</p>
+ <div class="grid">
+  <div><b>💃 Dans</b>dans eder</div><div><b>🪑 Otur</b>oturur</div><div><b>😴 Uyu</b>kıvrılıp uyur</div>
+  <div><b>👋 Selam</b>el sallar</div><div><b>❤️ Sevgi</b>kalpler çıkar</div><div><b>😘 Öpücük</b>öpücük gönderir</div>
+  <div><b>🌅 Gökyüzü</b>gökyüzü manzarasını açar</div>
+ </div>
+ <p>Üstteki düğmeler: <span class="btn">⛶</span> tam ekran, <span class="btn">👕</span> gardırop, <span class="btn">🎒</span> çanta, <span class="btn">🗺️</span> harita, <span class="btn">⚙️</span> ayarlar, <span class="btn">💬</span> sohbet.</p>
+ <div class="shots"><figure><img src="02_orman.jpg" alt=""><figcaption>Orman — sol altta joystick</figcaption></figure></div>
+ <div class="tip">Yakındaki bir şeyle ilgili bir düğme (ör. <b>Kaz</b>, <b>Topla</b>, <b>Balık tut</b>) ekranın sağ altında kendiliğinden belirir.</div>
+</section>
+
+<section id="mesaj">
+ <h2>💌 3. Mesajlar</h2>
+ <p>Mesajlaşma ekranını açmanın üç yolu var:</p>
+ <ol>
+  <li><b>Kara kediye dokun</b> 🐈‍⬛ (ormanda dolaşan siyah kedi).</li>
+  <li>Ya da <b>kendi kedine iki kez dokun</b>.</li>
+  <li>Ya da üstteki <b>💬 düğmesine basılı tut</b>.</li>
+ </ol>
+ <ul>
+  <li><b>Türkçe yaz</b> — mesajın otomatik olarak İngilizceye çevrilir. Gelen İngilizce mesajlar da sana Türkçe görünür.</li>
+  <li>Bir mesajın altındaki <b>🌐 orijinali göster</b> ile yazılan asıl metni görürsün.</li>
+  <li><span class="btn">😊</span> emoji ve çıkartmalar, <span class="btn">🐱</span> miyav gönderir.</li>
+  <li>Yeni mesaj gelince <b>kara kedi miyavlar</b> — bildirim budur.</li>
+  <li>Kapatmak için sağ üstteki <span class="btn">✕</span>.</li>
+ </ul>
+ <div class="shots"><figure><img src="03_mesajlar.jpg" alt=""><figcaption>Mesaj ekranı</figcaption></figure></div>
+</section>
+
+<section id="orman">
+ <h2>🌲 4. Orman sohbeti</h2>
+ <p>Üstteki <span class="btn">💬</span> düğmesine <b>bir kez</b> dokununca <b>Forest Chat</b> açılır. Burada ormandaki hayvanlar (tilki, tavşan, sincap…) İngilizce sohbet eder.</p>
+ <ul><li>Sen de yazabilirsin — hayvanlar sana cevap verir! 🐰🦊</li></ul>
+ <div class="shots"><figure><img src="04_orman_sohbeti.jpg" alt=""><figcaption>Hayvanların sohbeti</figcaption></figure></div>
+</section>
+
+<section id="harita">
+ <h2>🗺️ 5. Harita — hızlı yolculuk</h2>
+ <p>Üstteki <span class="btn">🗺️</span> düğmesine dokun ve gitmek istediğin yeri seç:</p>
+ <div class="grid">
+  <div><b>🏡 Evimiz</b>kulübe</div><div><b>🔥 Kamp ateşi</b>parti & yemek</div><div><b>🧺 Piknik masası</b>oyunlar</div>
+  <div><b>🌅 Seyir tepesi</b>gökyüzü</div><div><b>🦆 Gölet</b>balık tutma</div><div><b>🌸 Çayır</b>çiçekler</div>
+  <div><b>🎡 Dönme dolap</b></div><div><b>🏎️ Kart pisti</b></div><div><b>💜 Lavanta tarlası</b></div><div><b>🐾 Arkadaşıma git</b>yanına ışınlan</div>
+ </div>
+ <div class="shots"><figure><img src="05_harita.jpg" alt=""><figcaption>Harita menüsü</figcaption></figure></div>
+</section>
+
+<section id="gok">
+ <h2>🌅 6. Gökyüzü: gün doğumu, gün batımı, yıldızlar</h2>
+ <p>Alttaki <span class="btn">🌅 Gökyüzü</span> düğmesine bas — kedin iskeleye oturur ve gökyüzünü izlersiniz. Geri dönmek için <span class="btn">🐾 Ormana dön</span>.</p>
+ <ul>
+  <li><b>Gün doğumu & gün batımı:</b> güneş ışınları, pembe bulutlar, gölde parıldayan ışık.</li>
+  <li><b>✨ Yıldız izleme:</b> Samanyolu, kuzey ışıkları, takımyıldızlar.</li>
+  <li><b>🌠 Kayan yıldız</b> geçince ona <b>dokun ve bir dilek tut</b>.</li>
+  <li><b>Takımyıldızlara dokun</b> — adını ve küçük hikâyesini okursun (Orion, Büyük Ayı, İki Kedi…).</li>
+  <li>Gökyüzünün saatini <b>dünyanın kurucusu</b> ayarlar; ayarladığında sana küçük bir haber gelir: “Gökyüzü'ne dokun”.</li>
+ </ul>
+ <div class="shots">
+  <figure><img src="06_gun_batimi.jpg" alt=""><figcaption>Gün batımı</figcaption></figure>
+  <figure><img src="07_yildizlar.jpg" alt=""><figcaption>Yıldız izleme</figcaption></figure>
+ </div>
+</section>
+
+<section id="piknik">
+ <h2>🧺 7. Piknik masası — oyunlar</h2>
+ <ol>
+  <li>Kamp ateşinin yanındaki <b>kırmızı kareli piknik masasına</b> yürü.</li>
+  <li><span class="btn">🧺 Otur ve oyna</span> düğmesine bas.</li>
+  <li>Bir oyun seç:
+   <ul><li><span class="btn">🐾 Arkadaşla</span> — karşındaki oyuncuyla oyna (o da çevrimiçi olmalı).</li>
+   <li><span class="btn">🐈‍⬛ Antrenman</span> — Kara Kedi'ye karşı tek başına oyna.</li></ul></li>
+ </ol>
+ <p>Oyun bitince <span class="btn">🔁 Tekrar oyna</span> veya <span class="btn">🎲 Diğer oyunlar</span>. Kalkmak için <span class="btn">🚶 Kalk</span>.</p>
+ <div class="grid">
+  <div><b>🃏 UNO</b>Aynı renk veya sayı at. Elinde 2 kart kalınca <b>📣 UNO!</b> bas — unutursan rakibin <b>✋ Yakala!</b> der ve 2 kart çekersin.</div>
+  <div><b>🧠 Hafıza Oyunu</b>İki kart aç, eşleşirse senin olur ve tekrar oynarsın. En çok çift bulan kazanır.</div>
+  <div><b>🚢 Amiral Battı</b>Üstteki denize dokunarak ateş et. 💥 isabet, · ıska. Bütün gemileri ilk batıran kazanır.</div>
+  <div><b>♟️ Satranç</b>Taşa dokun, yeşil noktalar gidebileceği yerleri gösterir.</div>
+  <div><b>🔴 Dört Bağla</b>Bir sütuna dokun; dört taşı yan yana getiren kazanır.</div>
+  <div><b>⛀ Dama</b>Yeme zorunludur; karşı sona ulaşan taş dama (kral) olur.</div>
+  <div><b>❌ XOX</b>Üçü bir sırada yapan kazanır.</div>
+ </div>
+ <div class="shots">
+  <figure><img src="08_piknik_masasi.jpg" alt=""><figcaption>Piknik masası</figcaption></figure>
+  <figure><img src="09_oyunlar.jpg" alt=""><figcaption>Oyun listesi</figcaption></figure>
+  <figure><img src="10_uno.jpg" alt=""><figcaption>UNO</figcaption></figure>
+  <figure><img src="11_hafiza.jpg" alt=""><figcaption>Hafıza Oyunu</figcaption></figure>
+  <figure><img src="12_amiral_batti.jpg" alt=""><figcaption>Amiral Battı</figcaption></figure>
+ </div>
+ <div class="tip">Fotoğrafları yana kaydırarak hepsini görebilirsin →</div>
+</section>
+
+<section id="ates">
+ <h2>🔥 8. Kamp ateşi — dans partisi & yemek</h2>
+ <h3>🪩 Dans partisi</h3>
+ <p>Partiyi dünyanın kurucusu başlatır. Başlayınca müzik çalar, disko topu döner ve ormandaki hayvanlar ateşin etrafında dans etmeye gelir! Yakındaysan kedin kendiliğinden dans eder; <span class="btn">💃 Dans et!</span> / <span class="btn">🛑 Dansı bırak</span> ile değiştirebilirsin. Parti 5 dakika sürer, sonra hayvanlar evlerine döner.</p>
+ <h3>🍳 Yemek yap</h3>
+ <ol>
+  <li>Ateşin yanında <span class="btn">🍳 Yemek yap</span> düğmesine bas (kulübenin mutfağında da var).</li>
+  <li>Malzemen yeten tarifler <b>yeşil çerçeveli</b> görünür. Birine dokun.</li>
+  <li>Kaşık <b>pembe alandayken</b> <span class="btn">🥄 KARIŞTIR</span>'a bas — 3 kez.</li>
+  <li>Yemeği <b>😋 Ye</b>, <b>🎁 Arkadaşına ver</b> veya çantanda sakla.</li>
+ </ol>
+ <p>Malzemeler: 🍓 çilek ve 🫐 yaban mersini (çalılardan), 🍄 mantar, 🌰 palamut, 🌸 çiçek, 🌹 gül, 🐟 balık, 🦐 karides, 🦀 yengeç…</p>
+ <div class="shots">
+  <figure><img src="13_kamp_atesi.jpg" alt=""><figcaption>Kamp ateşi</figcaption></figure>
+  <figure><img src="14_dans_partisi.jpg" alt=""><figcaption>Dans partisi</figcaption></figure>
+  <figure><img src="15_yemek.jpg" alt=""><figcaption>Tarifler</figcaption></figure>
+  <figure><img src="16_karistir.jpg" alt=""><figcaption>Karıştırma oyunu</figcaption></figure>
+ </div>
+</section>
+
+<section id="topla">
+ <h2>🎣 9. Balık tutma, toplama ve hazine avı</h2>
+ <ul>
+  <li><b>Balık:</b> göletin kenarına git → <span class="btn">🎣 Balık tut</span>. <b>❗ VURDU!</b> yazınca hemen <span class="btn">Çek!</span>'e bas. Çok erken basarsan balık kaçar.</li>
+  <li><b>Toplama:</b> meyveli çalıların, mantarların, çiçeklerin yanında <span class="btn">Topla</span> belirir.</li>
+  <li><b>Hazine avı:</b> yerde ✨ parıltı gördüğünde <span class="btn">Kaz</span>. Sandıkların yanında <span class="btn">Sandığı aç</span>. Ormanda <b>102 hazine</b> saklı! İpuçları 🎒 çantada.</li>
+ </ul>
+ <div class="shots"><figure><img src="17_golet.jpg" alt=""><figcaption>Gölette balık tutma</figcaption></figure></div>
+</section>
+
+<section id="dolap">
+ <h2>🎡 10. Dönme dolap</h2>
+ <p>Dolabın altına git → <span class="btn">🎡 Bin</span>. Arkadaşın zaten bindiyse <b>aynı kabine</b>, yan yana binersiniz. Dolabı kurucu çalıştırır. İnmek için <span class="btn">İn</span>.</p>
+ <div class="shots">
+  <figure><img src="18_donme_dolap_alt.jpg" alt=""><figcaption>Binmek için</figcaption></figure>
+  <figure><img src="19_donme_dolap.jpg" alt=""><figcaption>Kabinde</figcaption></figure>
+ </div>
+</section>
+
+<section id="kart">
+ <h2>🏎️ 11. Kart yarışı</h2>
+ <ol>
+  <li>Dönme dolabın güneyindeki piste git (🗺️ → Kart pisti).</li>
+  <li><span class="btn">🏎️ Arabaya bin</span>, sonra <span class="btn">🏁 Yarışı başlat</span>.</li>
+  <li>3-2-1-GO! Joystick'i (ya da ok tuşlarını) gitmek istediğin yöne doğru tut.</li>
+  <li><b>3 tur</b> at — hayvan yarışçılar da var 🦊🐰🐻🦝. Sonunda 🥇🥈🥉 sonuçlar çıkar.</li>
+ </ol>
+ <div class="tip">Pistin dışına (çimene) çıkarsan araba yavaşlar.</div>
+ <div class="shots">
+  <figure><img src="20_kart_pisti.jpg" alt=""><figcaption>Kart pisti</figcaption></figure>
+  <figure><img src="21_yaris.jpg" alt=""><figcaption>Yarışta</figcaption></figure>
+ </div>
+</section>
+
+<section id="ev">
+ <h2>🏡 12. Kulübe</h2>
+ <ul>
+  <li>Kulübenin <b>kapısına yürü</b> — içeri girersin.</li>
+  <li>Üstteki simgelerle odalar arasında geç (oturma odası, yatak odası, mutfak, banyo, çatı katı).</li>
+  <li><span class="btn">Dekore et</span> → <b>Mobilya</b>, <b>Duvar</b>, <b>Zemin</b>, <b>Ev tarzı</b>. Bir eşya seç, sonra odada koymak istediğin yere dokun. Bitince <span class="btn">Bitti</span>.</li>
+  <li>Çıkmak için <span class="btn">Dışarı çık</span>.</li>
+ </ul>
+ <div class="shots">
+  <figure><img src="22_ev_disi.jpg" alt=""><figcaption>Kulübe</figcaption></figure>
+  <figure><img src="23_ev_ici.jpg" alt=""><figcaption>İçeride</figcaption></figure>
+  <figure><img src="24_dekorasyon.jpg" alt=""><figcaption>Dekorasyon</figcaption></figure>
+ </div>
+</section>
+
+<section id="gardirop">
+ <h2>👕 13. Gardırop & 🎒 çanta</h2>
+ <ul>
+  <li><span class="btn">👕</span> <b>Gardırop:</b> şapkalar, gözlükler, boyun ve sırt aksesuarları, kıyafetler, tüy rengi. Seç → <span class="btn">✨ Kıyafeti kaydet</span>.</li>
+  <li><span class="btn">🎒</span> <b>Çanta:</b> topladığın her şey burada. Bir eşyaya dokun → <b>🎁 Hediye et</b> (yemekleri <b>😋 Ye</b>). Altta <b>hazine avı ipuçları</b> var.</li>
+ </ul>
+ <div class="shots">
+  <figure><img src="25_gardirop.jpg" alt=""><figcaption>Gardırop</figcaption></figure>
+  <figure><img src="26_canta.jpg" alt=""><figcaption>Çanta & koleksiyon</figcaption></figure>
+ </div>
+</section>
+
+<section id="ayar">
+ <h2>⚙️ 14. Ayarlar</h2>
+ <ul>
+  <li><b>Kedini seç:</b> kedinin rengini/cinsini değiştir.</li>
+  <li><b>🔔 Açılır bildirimler:</b> açarsan mesaj gelince telefon haber verir.</li>
+  <li><b>🔊 Ses:</b> sesleri aç/kapat.</li>
+  <li><b>Çıkış / profili değiştir:</b> adını veya oda kodunu değiştirmek için.</li>
+ </ul>
+ <div class="shots"><figure><img src="27_ayarlar.jpg" alt=""><figcaption>Ayarlar</figcaption></figure></div>
+</section>
+
+<section id="sorun">
+ <h2>🛠️ 15. Sorun olursa</h2>
+ <ul>
+  <li><b>Eski sürüm görünüyorsa:</b> sayfayı kapatıp yeniden aç. Olmazsa adresin sonuna <b>?v=10</b> ekle: <b>vektrous.github.io/sunset-paws/?v=10</b></li>
+  <li><b>Arkadaşını göremiyorsan:</b> ikinizin de <b>aynı oda kodunu</b> yazdığından emin ol (⚙️ → Çıkış / profili değiştir).</li>
+  <li><b>Ses gelmiyorsa:</b> ekrana bir kez dokun (telefonlar sesi ilk dokunuştan sonra açar) ve ⚙️'den 🔊 Ses açık mı bak.</li>
+  <li><b>Ekran büyüdüyse:</b> telefonu bir kez çevir ve geri çevir, ya da sayfayı yenile.</li>
+  <li><b>“Bağlanıyor…” yazıp duruyorsa:</b> internet bağlantını kontrol et ve sayfayı yenile.</li>
+ </ul>
+</section>
+
+<footer>🐾 İyi eğlenceler! &nbsp;·&nbsp; <a href="../">Oyuna dön</a></footer>
+</div>
+</body>
+</html>

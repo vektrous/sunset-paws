@@ -1225,12 +1225,19 @@ function spawnAnimals(){
  [[41,45],[49,45],[44,35],[18,50],[22,44],[14,56],[30,47],[24,58],[36,30]].forEach(([x,y])=>add('rabbit',x,y,5,{col:R2()<.3?'#f4efe8':'#b89a7c'}));
  [[39,38],[57,40],[40,24],[58,30],[30,36],[62,58],[50,52]].forEach(([x,y])=>add('squirrel',x,y,6));
  add('deer',26,28,7);add('fawn',26,28,7);add('fox',46,46,9);add('fox',55,55,10);add('hedgehog',47,38,4);add('hedgehog',38,50,6);add('deer',37,46,5);add('hedgehog',60,24,6);
+ // animals spread all over the forest
+ const kinds=['rabbit','rabbit','squirrel','squirrel','hedgehog','fox','deer'];
+ for(let gy=8;gy<MH-5;gy+=9)for(let gx=7;gx<MW-6;gx+=10){const k=kinds[Math.floor(R2()*kinds.length)];const cxT=gx+R2()*5,cyT=gy+R2()*4;
+  if(k==='deer'){add('deer',cxT,cyT,7);if(R2()<.6)add('fawn',cxT,cyT,7)}else add(k,cxT,cyT,k==='hedgehog'?4:6,k==='rabbit'?{col:R2()<.3?'#f4efe8':'#b89a7c'}:null)}
+ for(let i=0;i<20;i++){const p=grassSpot(8+R2()*74,8+R2()*56,1);const r=mulberry32(5000+i);BF.push({cx:p.x,cy:p.y,a:.2+r()*.3,b:.3+r()*.3,p:r()*9,q:r()*9,col:['#ff8fb1','#ffd93d','#9b6bff','#4d96ff','#ffb347','#6bcf7f'][i%6]})}
  for(let i=0;i<4;i++){const a=R2()*6.28;animals.push({k:'frog',x:(72+Math.cos(a)*10.4)*TS,y:(47+Math.sin(a)*6.9)*TS,dir:Math.cos(a)>0?-1:1,st:'idle',t:R2()*5,ph:R2()*9,z:0,ang:a,seed:R2()*9})}
  const perchTrees=[];for(const e of ents){if(e.k!=='oak'&&e.k!=='pine'&&e.k!=='birch'&&e.k!=='sakura')continue;const tx=e.x/TS,ty=e.y/TS;if(tx<4||tx>MW-4||ty>MH-4)continue;
    for(const [px,py] of [[45,41],[44.5,8],[52,36],[18,50],[66,44],[30,30],[58,58]])if(Math.hypot(tx-px,ty-py)<9){perchTrees.push(e);break}}
  const pick=[],pr=mulberry32(777);for(let i=0;i<Math.min(24,perchTrees.length);i++)pick.push(perchTrees[Math.floor(pr()*perchTrees.length)]);
  const near=ents.filter(e=>(e.k==='oak'||e.k==='pine'||e.k==='birch')&&(Math.hypot(e.x/TS-45,e.y/TS-41)<8||Math.hypot(e.x/TS-52,e.y/TS-36)<8));const pick0=[];for(let i=0;i<Math.min(12,near.length);i++)pick0.push(near[Math.floor(pr()*near.length)]);
- owls=[{perches:pick0.length?pick0:pick,off:0},{perches:pick,off:7},{perches:pick.slice().reverse(),off:3}];
+ const allT=ents.filter(e=>(e.k==='oak'||e.k==='pine'||e.k==='birch')&&e.x>4*TS&&e.x<(MW-4)*TS&&e.y>6*TS&&e.y<(MH-4)*TS);
+ const region=(x0,y0,x1,y1)=>{const t=allT.filter(e=>e.x>=x0*TS&&e.x<x1*TS&&e.y>=y0*TS&&e.y<y1*TS),o=[];for(let i=0;i<Math.min(10,t.length);i++)o.push(t[Math.floor(pr()*t.length)]);return o.length?o:pick};
+ owls=[{perches:pick0.length?pick0:pick,off:0},{perches:pick,off:7},{perches:pick.slice().reverse(),off:3},{perches:region(4,5,45,35),off:5},{perches:region(45,5,86,35),off:11},{perches:region(4,35,45,66),off:2},{perches:region(45,35,86,66),off:9}];
 }
 function catsInForest(){const a=[];if(me.scene==='forest')a.push(me);for(const k in players){const p=players[k];if(k!==uid&&p.online&&disp[k]&&(p.scene||'forest')==='forest')a.push(disp[k])}return a}
 function nearestCat(x,y){let best=null,bd=1e9;for(const c of catsInForest()){const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;best=c}}return{c:best,d:bd}}
@@ -1274,7 +1281,7 @@ function updateAnimals(dt,tm){if(me.scene!=='forest')return;
    else if(a.st==='run'){a.ph+=dt*16;if(goTo(110)||a.t<=0){a.st='idle';a.t=.6+R2()*1.6}}
    break;
   case 'deer':case 'fawn':
-   if(a.k==='fawn'&&a.st!=='flee'){const mom=animals.find(b=>b.k==='deer');if(mom&&mom.st!=='flee'&&Math.hypot(mom.x-a.x,mom.y-a.y)>70){a.tx=mom.x-mom.dir*30;a.ty=mom.y+12;a.st='walk';a.t=3}}
+   if(a.k==='fawn'&&a.st!=='flee'){let mom=a.mom;if(!mom){let bd=1e9;for(const b of animals)if(b.k==='deer'){const d=Math.hypot(b.x-a.x,b.y-a.y);if(d<bd){bd=d;mom=b}}a.mom=mom}if(mom&&mom.st!=='flee'&&Math.hypot(mom.x-a.x,mom.y-a.y)>70){a.tx=mom.x-mom.dir*30;a.ty=mom.y+12;a.st='walk';a.t=3}}
    if(nc.c&&nc.d<140&&a.st!=='flee'&&a.st!=='calm'){a.st='flee';flee(nc.c,260);a.t=2.5}
    if(a.st==='flee'){a.ph+=dt*9;a.z=Math.abs(Math.sin(a.ph))*14;if(goTo(190)||a.t<=0){a.st='idle';a.t=2;a.z=0}}
    else if(a.st==='walk'){a.ph+=dt*5;if(goTo(32)||a.t<=0){a.st=R2()<.6?'graze':'idle';a.t=3+R2()*5}}

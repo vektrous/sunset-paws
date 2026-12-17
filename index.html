@@ -684,6 +684,10 @@ function panoAnimals(c,W,H,hz,dk,tm,sky,s,layer){const dkC=(r,g,b)=>`rgb(${lerp(
 }
 function backCat(c,x,y,s,col,tailRight,tm,ph){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col.body;c.beginPath();c.ellipse(0,-26,22,26,0,0,7);c.fill();c.beginPath();c.arc(0,-62,17,0,7);c.fill();
  tri(c,-15,-66,-12,-90,-2,-74);tri(c,15,-66,12,-90,2,-74);c.strokeStyle=col.dark;c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(tailRight?18:-18,-4);c.quadraticCurveTo(tailRight?40:-40,-4+Math.sin(tm*2+ph)*4,tailRight?36:-36,-24);c.stroke();c.restore()}
+const panoHits={bc:null,me:null};
+$('#pano').addEventListener('pointerdown',e=>{const x=e.clientX,y=e.clientY,h=panoHits;
+ if(h.bc&&Math.hypot(h.bc.x-x,h.bc.y-y)<h.bc.r){openChat(!chatOpen);return}
+ if(h.me&&Math.hypot(h.me.x-x,h.me.y-y)<h.me.r){const n=performance.now();if(n-lastMeTap<450){openChat(!chatOpen);lastMeTap=0}else lastMeTap=n}});
 function drawPano(tm){
   const W=(innerWidth>900&&(chatOpen||pubOpen))?innerWidth-370:innerWidth,H=(innerWidth<=900&&(chatOpen||pubOpen))?innerHeight*.6:innerHeight;
   const p=$('#pano'),c=p.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1a1426';c.fillRect(0,0,innerWidth,innerHeight);
@@ -714,9 +718,9 @@ function drawPano(tm){
   // deck & railing
   const dk=H*.82;c.fillStyle=mix([70,45,30],.85);c.fillRect(0,dk,W,H-dk);c.fillRect(0,dk-H*.09,W,8);for(let x=10;x<W;x+=60)c.fillRect(x,dk-H*.09,8,H*.09);
   // cats from behind
-  panoAnimals(c,W,H,hz,dk,tm,sky,Math.min(W,H)/320,'near');
+  panoAnimals(c,W,H,hz,dk,tm,sky,Math.min(W,H)/320,'near');panoHits.bc=null;
   const cats=[{p:me,name:profile.name}];const o=other();if(o&&o.online&&o.state==='view')cats.push({p:o,name:o.name});
-  cats.forEach((ct,i)=>{const x=W/2+(cats.length===1?0:(i?21:-21)*Math.min(W,H)/320),y=dk+6;const col=COLORS[ct.p.color|0]||COLORS[0];const s=Math.min(W,H)/320;
+  cats.forEach((ct,i)=>{const x=W/2+(cats.length===1?0:(i?21:-21)*Math.min(W,H)/320),y=dk+6;if(ct.p===me)panoHits.me={x,y:y-40*Math.min(W,H)/320,r:30*Math.min(W,H)/320};const col=COLORS[ct.p.color|0]||COLORS[0];const s=Math.min(W,H)/320;
     c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col.body;c.beginPath();c.ellipse(0,-26,22,26,0,0,7);c.fill();c.beginPath();c.arc(0,-62,17,0,7);c.fill();
     c.fillStyle=col.id==='siamese'?col.dark:col.body;tri(c,-15,-66,-12,-90,-2,-74);tri(c,15,-66,12,-90,2,-74);
     c.strokeStyle=col.dark;c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(i?-18:18,-4);c.quadraticCurveTo(i?-40:40,-4+Math.sin(tm*2+i)*4,i?-36:36,-24);c.stroke();
@@ -727,7 +731,7 @@ function drawPano(tm){
     c.font='800 13px Nunito,system-ui';c.textAlign='center';c.fillStyle='#fff';const hi=HAT_ICON[(ct.p.outfit||{}).hat];if(hi){const s2=Math.min(W,H)/320;c.font=(28*s2|0)+'px serif';c.fillText(hi,x,y-80*s2)}});
   {const s0=Math.min(W,H)/320,oi=cats.findIndex(ct=>(ct.p===me?uid:ct.p.uid)===ownerUid);
    if(oi>=0){const cxO=W/2+(cats.length===1?0:(oi?21:-21)*s0),side=(cats.length===2&&oi===1)?1:-1,bx=cxO+side*46*s0,by=dk+6;
-    backCat(c,bx,by,s0*.6,COLORS[1],side>0,tm,2);if(performance.now()-bc.meowT<2600)drawBubble(bx,by-70*s0,'Meow! 🐾',c)}}
+    backCat(c,bx,by,s0*.6,COLORS[1],side>0,tm,2);panoHits.bc={x:bx,y:by-30*s0,r:34*s0};if(performance.now()-bc.meowT<2600)drawBubble(bx,by-70*s0,'Meow! 🐾',c)}}
   if(cats.length===2){c.font='26px serif';c.textAlign='center';c.fillText('💞',W/2,dk-Math.min(W,H)*.32+Math.sin(tm*2)*5)}
   // clock
   c.font='700 15px Nunito,system-ui';c.textAlign='center';c.fillStyle='rgba(255,255,255,.9)';

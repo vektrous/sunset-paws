@@ -112,6 +112,8 @@ input.f,select.f,textarea.f{width:100%;border:1px solid #e3d5ca;border-radius:12
 .bagItem .bc{position:absolute;top:2px;right:4px;font-size:11px;font-weight:800;color:#ff4d6d}
 #actBtn{position:fixed;bottom:74px;right:372px;border:0;border-radius:16px;padding:12px 18px;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(135deg,#6bcf7f,#2fa86a);box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:12}
 #houseBar{position:fixed;top:54px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:12}
+#wheelBar{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;display:flex;gap:8px;z-index:13}#wheelBar button{border:0;border-radius:16px;padding:11px 16px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8fb1,#9b6bff);box-shadow:0 4px 14px rgba(0,0,0,.3)}#wheelBar #wCtl{background:linear-gradient(135deg,#ffd23f,#ff9f43);color:#3a2a3f}
+@media (max-width:900px){#wheelBar{bottom:118px}}
 #houseBar{flex-wrap:wrap;justify-content:center;max-width:96vw}#houseBar button.on{background:#ff6a88;color:#fff}#roomBar button{padding:8px 9px!important}
 #houseBar button{border:0;border-radius:14px;padding:9px 12px;font-weight:800;background:rgba(255,248,240,.96);box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
 #decoPanel{position:fixed;left:10px;bottom:10px;width:min(560px,calc(100vw - 20px));padding:8px 10px;z-index:14}
@@ -191,6 +193,7 @@ body.pano #chat,body.pano #pub{height:40%}
   <div id="emotes"></div>
   <div id="joy"><div class="knob"></div></div>
   <button id="actBtn" class="hidden"></button>
+  <div id="wheelBar" class="hidden"><button id="rideBtn"></button><button id="wCtl" class="hidden"></button></div>
   <div id="houseBar" class="hidden"><button id="decoBtn"></button><span id="roomBar" style="display:flex;gap:3px"></span><button id="exitBtn"></button></div>
   <div id="decoPanel" class="card hidden"><div id="dTabs" class="tabs"></div><div id="dGrid" class="wGrid"></div></div>
   <div id="itemBar" class="card hidden"><button data-a="flip">🔄</button><button data-a="color">🎨</button><button data-a="move">✋</button><button data-a="remove">🗑️</button></div>
@@ -378,11 +381,11 @@ function drawCat(c,x,y,p,time,scale){
 function tri(c,a,b,d,e,f,g){c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.lineTo(f,g);c.closePath();c.fill()}
 
 /* ---------------- world ---------------- */
-const TS=32,MW=90,MH=70;
+const TS=32,MW=120,MH=88;
 const G=0,PATH=1,WATER=2,SAND=3,CLIFF=4,DECK=5,VOID=6;
 const tiles=new Uint8Array(MW*MH);
 const pathLines=[];const ents=[],obst=new Map(),lights=[],fireflies=[],stars=[];
-const PLACES={fire:{x:45*TS,y:41*TS},look:{x:44.5*TS,y:7.5*TS},pond:{x:63*TS,y:47*TS},meadow:{x:18*TS,y:50*TS}};
+const PLACES={fire:{x:45*TS,y:41*TS},look:{x:44.5*TS,y:7.5*TS},pond:{x:63*TS,y:47*TS},meadow:{x:18*TS,y:50*TS},wheel:{x:100*TS,y:51*TS},lav:{x:104*TS,y:72*TS}};
 const R=mulberry32(20261216);
 function tileAt(x,y){if(x<0||y<0||x>=MW||y>=MH)return VOID;return tiles[y*MW+x]}
 function setT(x,y,v){if(x>=0&&y>=0&&x<MW&&y<MH)tiles[y*MW+x]=v}
@@ -406,6 +409,12 @@ function genWorld(){
     [[44,20],[56,22],[66,28],[71,37],[71,40]],
     [[44,20],[32,18],[20,24],[14,36],[18,50]],
     [[72,58],[76,58]],
+    [[81.5,47],[92,45],[100,48.5]],
+    [[71,37],[86,34],[92,42]],
+    [[76,58],[90,61],[100,52]],
+    [[100,52],[103,62],[104,70]],
+    [[104,74],[95,80],[80,82],[66,74],[54,64]],
+    [[92,42],[95,32],[106,26],[110,16]],
     [[45,37.4],[51.9,37.6]]
   ];
   const pathPts=[];pathLines.length=0;
@@ -423,7 +432,7 @@ function genWorld(){
   // near-path map
   const near=new Uint8Array(MW*MH);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const v=tiles[y*MW+x];if(v===PATH||v===DECK||v===WATER||v===SAND)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<MW&&yy<MH)near[yy*MW+xx]=1}}
-  const clear=(x,y)=>Math.hypot(x-52,y-34)<6||Math.hypot(x-45,y-41)<6||Math.hypot(x-18,y-50)<7||Math.hypot(x-44.5,y-7)<6;
+  const clear=(x,y)=>Math.hypot(x-100,y-42)<10||Math.hypot(x-104,y-72)<7||Math.hypot(x-52,y-34)<6||Math.hypot(x-45,y-41)<6||Math.hypot(x-18,y-50)<7||Math.hypot(x-44.5,y-7)<6;
   // props
   addHouse();ents.push({k:'fire',x:45*TS,y:41*TS});lights.push({x:45*TS,y:41*TS-10,r:230,warm:1,flick:1});addObst(45*TS,41*TS,20);
   [[-1,-1],[1,-1],[0,1.2]].forEach(([dx,dy],i)=>{const x=(45+dx*3.2)*TS,y=(41+dy*2.6)*TS;ents.push({k:'log',x,y,rot:i});});
@@ -437,7 +446,7 @@ function genWorld(){
     if(tt===G){ents.push({k:'lantern',x:lx,y:ly});lights.push({x:lx,y:ly-26,r:110,warm:1});addObst(lx,ly,5)}}
   // trees
   const occ=new Set();
-  for(let i=0;i<4200;i++){
+  for(let i=0;i<7200;i++){
     const tx=Math.floor(R()*MW),ty=4+Math.floor(R()*(MH-4));
     if(tileAt(tx,ty)!==G||near[ty*MW+tx]||clear(tx,ty))continue;
     const edge=Math.min(tx,ty-3,MW-1-tx,MH-1-ty);
@@ -453,14 +462,14 @@ function genWorld(){
   for(let row=0;row<3;row++){const off=(row+.5)*TS*.85;
     for(let x=TS*.3;x<MW*TS;x+=26+R()*10){edgeTree(x+(R()-.5)*8,(MH*TS)-off+(R()-.5)*8);if(x<38*TS||x>51.5*TS)edgeTree(x+(R()-.5)*8,4*TS+off*.6+(R()-.5)*6)}
     for(let y=4.5*TS;y<MH*TS;y+=24+R()*10){edgeTree(off+(R()-.5)*8,y+(R()-.5)*8);edgeTree(MW*TS-off+(R()-.5)*8,y+(R()-.5)*8)}}
-  for(let i=0;i<260;i++){const tx=Math.floor(R()*MW),ty=4+Math.floor(R()*(MH-4));if(tileAt(tx,ty)!==G||clear(tx,ty))continue;
+  for(let i=0;i<440;i++){const tx=Math.floor(R()*MW),ty=4+Math.floor(R()*(MH-4));if(tileAt(tx,ty)!==G||clear(tx,ty))continue;
     const x=(tx+R())*TS,y=(ty+R())*TS;const r=R();
     if(r<.35){ents.push({k:'rock',x,y,sz:.7+R()*.7});if(!near[ty*MW+tx])addObst(x,y,9)}
     else if(r<.7)ents.push({k:'bush',x,y,s:R()*9,berries:R()<.4});
     else ents.push({k:'shroom',x,y,c:R()<.7?'#e5484d':'#c98bdb'})}
   // fireflies
   for(let i=0;i<70;i++){const c=i%2?{x:18,y:50,r:9}:{x:66,y:44,r:12};fireflies.push({x:(c.x+(R()-.5)*c.r*2)*TS,y:(c.y+(R()-.5)*c.r*1.4)*TS,p:R()*9,s:.5+R()})}
-  for(let i=0;i<900;i++)stars.push({x:R()*MW*TS,y:R()*MH*TS,s:R()*1.6+.4,p:R()*9});
+  for(let i=0;i<1500;i++)stars.push({x:R()*MW*TS,y:R()*MH*TS,s:R()*1.6+.4,p:R()*9});
 }
 function blocked(x,y){
   const tx=Math.floor(x/TS),ty=Math.floor(y/TS);
@@ -494,8 +503,9 @@ function renderGround(){
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(tiles[y*MW+x]===DECK){g.fillStyle='#a8754a';g.fillRect(x*TS,y*TS,TS,TS);g.fillStyle='#8a5c36';for(let i=0;i<4;i++)g.fillRect(x*TS,y*TS+i*8+7,TS,1.5)}
   // grass tufts & flowers
   const fl=['#ff7aa2','#ffd23f','#ffffff','#b48cff','#ff9f43'];
-  for(let i=0;i<9000;i++){const x=r()*MW*TS,y=r()*MH*TS;const v=tileAt(Math.floor(x/TS),Math.floor(y/TS));if(v!==G)continue;
-    const inMeadow=Math.hypot(x/TS-18,y/TS-50)<8;
+  for(let i=0;i<15000;i++){const x=r()*MW*TS,y=r()*MH*TS;const v=tileAt(Math.floor(x/TS),Math.floor(y/TS));if(v!==G)continue;
+    const inMeadow=Math.hypot(x/TS-18,y/TS-50)<8,inLav=Math.hypot(x/TS-104,y/TS-72)<7;
+    if(inLav&&r()<.75){g.fillStyle=r()<.8?'#9b6bd6':'#c7a6f0';g.fillRect(x-1,y-5,2.4,6);continue}
     if(r()<(inMeadow?.6:.12)){g.fillStyle=fl[Math.floor(r()*fl.length)];g.beginPath();g.arc(x,y,2.2,0,7);g.fill();g.fillStyle='#ffe98a';g.fillRect(x-.6,y-.6,1.2,1.2)}
     else{g.strokeStyle='rgba(50,110,50,.55)';g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y-5);g.moveTo(x,y);g.lineTo(x+2,y-5);g.stroke()}}
   // lily pads
@@ -525,6 +535,7 @@ function drawEnt(c,e,tm){
   case 'house':drawHouseExt(c,e,tm);break;
   case 'animal':drawAnimal(c,e.a,tm);break;
   case 'chest':drawChest(c,e,tm);break;
+  case 'wheel':drawWheel(c,e,tm);break;
   case 'fire':{c.fillStyle='#777';for(let i=0;i<8;i++){const a=i/8*6.28;c.beginPath();c.ellipse(x+Math.cos(a)*16,y+Math.sin(a)*8,5,4,0,0,7);c.fill()}
     c.fillStyle='#5a3a22';c.fillRect(x-12,y-4,24,5);
     for(let i=0;i<3;i++){const h=22+Math.sin(tm*9+i*2)*5,w=8-i*1.5;c.fillStyle=['#ff6b2c','#ffa53a','#ffe066'][i];c.beginPath();c.moveTo(x-w-2+i*2,y);c.quadraticCurveTo(x+Math.sin(tm*7+i)*4,y-h*(1-i*.2)-8,x+w+2-i*2,y);c.fill()}
@@ -615,7 +626,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 function update(dt,tm){
-  let mx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0),my=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);if(joy.on&&(joy.x||joy.y)){mx=joy.x;my=joy.y}
+  let mx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0),my=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);if(joy.on&&(joy.x||joy.y)){mx=joy.x;my=joy.y}if(me.ride!=null){mx=0;my=0;target=null}
   if(mx||my)target=null;else if(target){const dx=target.x-me.x,dy=target.y-me.y,d=Math.hypot(dx,dy);if(d<5)target=null;else{mx=dx/d;my=dy/d}}
   if(mx||my){const l=Math.hypot(mx,my);mx/=l;my/=l;const sp=150*dt;let moved=false;
     const nx=me.x+mx*sp;if(!blockedAt(nx,me.y)){me.x=nx;moved=true}
@@ -623,9 +634,9 @@ function update(dt,tm){
     if(!moved)target=null;if(Math.abs(mx)>.1)me.dir=mx<0?-1:1;
     if(moved){setState('walk');dirty=true}else if(me.state==='walk')setState('idle');
   }else if(me.state==='walk')setState('idle');
-  sceneChecks();updateExtras(dt,tm);updateAnimals(dt,tm);blackCatTick(dt);pubTick();
+  wheelTick();sceneChecks();updateExtras(dt,tm);updateAnimals(dt,tm);blackCatTick(dt);pubTick();
   if(dirty&&playerRef&&performance.now()-lastSend>110){lastSend=performance.now();dirty=false;
-    playerRef.update({x:Math.round(me.x),y:Math.round(me.y),dir:me.dir,state:me.state,scene:me.scene,room:me.room||'living'})}
+    playerRef.update({x:Math.round(me.x),y:Math.round(me.y),dir:me.dir,state:me.state,scene:me.scene,room:me.room||'living',ride:me.ride==null?null:me.ride})}
   for(const k in players){if(k===uid)continue;const p=players[k];const d=disp[k]||(disp[k]={x:p.x||0,y:p.y||0});
     if(d.sc!==(p.scene||'forest')){d.sc=p.scene||'forest';d.x=p.x||0;d.y=p.y||0}
     if(Math.hypot(p.x-d.x,p.y-d.y)>600){d.x=p.x;d.y=p.y}else{d.x=lerp(d.x,p.x||0,Math.min(1,dt*10));d.y=lerp(d.y,p.y||0,Math.min(1,dt*10))}}
@@ -659,10 +670,10 @@ function draw(tm){
   // entities + cats sorted
   const list=[];
   for(const e of ents)if(e.x>camX-80&&e.x<camX+vw+80&&e.y>camY-20&&e.y<camY+vh+90)list.push(e);
-  list.push({k:'cat',x:me.x,y:me.y,p:me,mine:1});
-  for(const k in players){if(k===uid)continue;const p=players[k];if(!p.online||!disp[k]||!sameScene(p))continue;list.push({k:'cat',x:disp[k].x,y:disp[k].y,p})}
+  list.push({k:'cat',x:me.x,y:me.y,p:me,mine:1,sy:me.ride!=null?WY+1:undefined});
+  for(const k in players){if(k===uid)continue;const p=players[k];if(!p.online||!disp[k]||!sameScene(p))continue;list.push({k:'cat',x:disp[k].x,y:disp[k].y,p,sy:p.ride!=null?WY+2:undefined})}
   pushAnimals(list,camX,camY,vw,vh);if(bcVisible())list.push({k:'cat',x:bc.x,y:bc.y,p:bc,sc:1});
-  list.sort((a,b)=>a.y-b.y);
+  list.sort((a,b)=>(a.sy!=null?a.sy:a.y)-(b.sy!=null?b.sy:b.y));
   for(const e of list){if(e.k==='cat')drawCat(cx,e.x,e.y,e.p,tm,e.sc);else drawEnt(cx,e,tm)}
   // particles
   cx.textAlign='center';cx.textBaseline='middle';
@@ -835,9 +846,9 @@ function updateBadge(){$('#badge').classList.add('hidden');document.title='Sunse
 
 /* ---------------- places ---------------- */
 function buildPlaces(){const p=$('#places');p.innerHTML='';const P=t('places');
-  for(const k of ['home','fire','look','pond','meadow','friend']){const b=document.createElement('button');b.textContent=P[k];b.onclick=()=>{p.classList.add('hidden');if(k==='home'){enterHouse();return}
+  for(const k of ['home','fire','look','pond','meadow','wheel','lav','friend']){const b=document.createElement('button');b.textContent=P[k];b.onclick=()=>{p.classList.add('hidden');if(k==='home'){enterHouse();return}
     if(k==='friend'){const o=other();if(o&&o.online&&o.scene==='house'){enterHouse();return}}
-    if(me.scene==='house')exitHouse();let d=PLACES[k];
+    if(me.scene==='house')exitHouse();if(me.ride!=null){me.ride=null;playerRef&&playerRef.update({ride:null})}let d=PLACES[k];
     if(k==='friend'){const o=other();if(!o||!o.online||!disp[o.uid])return;d={x:disp[o.uid].x-30,y:disp[o.uid].y+10}}
     for(let i=0;i<10;i++)parts.push({x:me.x+(Math.random()-.5)*30,y:me.y-15,vx:(Math.random()-.5)*80,vy:-30,life:.7,ch:'✨',sz:12});
     let nx=d.x,ny=d.y;for(let r=0;r<80&&blocked(nx,ny);r+=6){nx=d.x+(Math.random()-.5)*r*2;ny=d.y+(Math.random()-.5)*r*2}
@@ -1004,7 +1015,7 @@ async function start(){
   $('#msgIn').placeholder=t('typeMsg');$('#panoClose').textContent='🐾 '+t('back');
   buildEmotes();buildPlaces();openChat(false);pubPrefill();openPub(innerWidth>900);
   toast(t('connecting'));
-  try{await connect();setupExtras();setupPrivacy();setupHunt()}catch(e){toast(t('fbErr')+(e.message||e));console.error(e)}
+  try{await connect();setupExtras();setupPrivacy();setupHunt();setupWheel()}catch(e){toast(t('fbErr')+(e.message||e));console.error(e)}
 }
 $('#cfgSave').onclick=()=>{const c=parseCfg($('#cfgIn').value);if(!c){$('#cfgErr').textContent='Could not read that config — paste the whole firebaseConfig block.';return}store.set('cfg',c);$('#setup').classList.add('hidden');boot()};
 function boot(){
@@ -1632,7 +1643,7 @@ function ownerTarget(){const on=ownerNameNow();const mine=()=>({x:me.x,y:me.y,di
  if(ownerUid&&players[ownerUid]&&players[ownerUid].online&&disp[ownerUid])return of(ownerUid);
  if(on){if(profile&&profile.name===on)return mine();for(const k in players){const p=players[k];if(k!==uid&&p.online&&p.name===on&&disp[k])return of(k)}}
  return null}
-function blackCatTick(dt){const o=ownerTarget();
+function blackCatTick(dt){const o=ownerTarget();if(o&&o.scene==='forest'&&(isOwnerCat(me)?me.ride!=null:Object.keys(players).some(k=>k!==uid&&players[k].online&&isOwnerCat(Object.assign({uid:k},players[k]))&&players[k].ride!=null))){o.x=WX-50;o.y=WY+28;o.dir=1}
  if(!o||!o.online){bc.on=false;return}
  const tx=o.x-o.dir*38,ty=o.y+12;
  if(!bc.on||bc.scene!==o.scene||bc.room!==o.room||Math.hypot(tx-bc.x,ty-bc.y)>500){bc.x=tx;bc.y=ty;bc.scene=o.scene;bc.room=o.room}bc.on=true;
@@ -1678,8 +1689,8 @@ const HUNT=[
  {id:'starfrag',x:47,y:7,h:['At the Lookout — only sparkles at night','Seyir tepesinde — sadece gece parlar'],when:s=>s.dark>.4},
  {id:'sunstone',x:11,y:46,h:['West of the meadow — only sparkles at sunset','Çayırın batısında — sadece gün batımında parlar'],when:s=>s.gold>.12}
 ];
-const CHESTS=[{x:5,y:12,item:'ring',h:['In a chest in the far north-west corner','Kuzeybatı köşesindeki sandıkta']},{x:85,y:13,item:'goldacorn',h:['In a chest in the far north-east corner','Kuzeydoğu köşesindeki sandıkta']},
- {x:5,y:63,item:'gem',h:['In a chest in the far south-west corner','Güneybatı köşesindeki sandıkta']},{x:85,y:63,item:'crystal',h:['In a chest in the far south-east corner','Güneydoğu köşesindeki sandıkta']},
+const CHESTS=[{x:5,y:12,item:'ring',h:['In a chest in the far north-west corner','Kuzeybatı köşesindeki sandıkta']},{x:85,y:13,item:'goldacorn',h:['In a chest in the woods north-east of the pond','Göletin kuzeydoğusundaki ormanda bir sandıkta']},
+ {x:5,y:63,item:'gem',h:['In a chest in the western woods, south of the meadow','Batı ormanında, çayırın güneyindeki sandıkta']},{x:85,y:63,item:'crystal',h:['In a chest in the woods south-east of the pond','Göletin güneydoğusundaki ormanda bir sandıkta']},
  {x:30,y:20,item:'crown2',h:['In a chest in the north-west woods','Kuzeybatı ormanındaki sandıkta']},{x:70,y:58,item:'hourglass',h:['In a chest by the stream','Derenin yanındaki sandıkta']},
  {x:58,y:8,item:'compass',h:['In a chest near the northern cliffs','Kuzey kayalıklarının yanındaki sandıkta']}].map((c,i)=>({k:'chest',x:c.x*TS,y:c.y*TS,i,item:c.item,h:c.h}));
 let hunt={};const digSpots=[];
@@ -1943,8 +1954,40 @@ function huntHintsHTML(){const left=[...digSpots.filter(s=>!hunt[s.id]).map(s=>(
  const n=huntCount();let h=`<div style="margin-top:10px;font-weight:800">🗺️ ${t('huntT')} · ${n}/${TREASURE.length}</div>`;
  if(!left.length)return h+`<div class="hint">${t('huntDone')}</div>`;
  return h+`<div class="hint" style="margin-bottom:4px">${t('closest')}</div>`+left.slice(0,12).map(x=>`<div style="font-size:12.5px;padding:2px 0">❔ ${escapeHtml(nm(x.h))}</div>`).join('')+(left.length>12?`<div class="hint">… ${left.length-12} ${t('moreHidden')}</div>`:'')}
+/* =================== FERRIS WHEEL (creator starts/stops it, everyone can ride) =================== */
+Object.assign(L.en,{rideA:'Ride',offA:'Get off',wStart:'Start wheel',wStop:'Stop wheel'});Object.assign(L.tr,{rideA:'Bin',offA:'İn',wStart:'Dolabı çalıştır',wStop:'Dolabı durdur'});
+L.en.places.wheel='🎡 Ferris wheel';L.tr.places.wheel='🎡 Dönme dolap';L.en.places.lav='💜 Lavender field';L.tr.places.lav='💜 Lavanta tarlası';
+LMK.push([100,42,'the Ferris wheel','Dönme dolabın'],[104,72,'the lavender field','Lavanta tarlasının']);
+const WX=100*TS,WY=46*TS,WR=132,WCY=WY-150,WN=8,WSPEED=.22;
+let wheel={on:false,t0:0,a0:0};
+function wheelAngle(){if(!wheel.on)return wheel.a0||0;return(wheel.a0||0)+Math.max(0,(Date.now()+serverOff-(wheel.t0||0)))/1000*WSPEED}
+function cabinPos(i,ang){const a=ang+i*Math.PI*2/WN;return{x:WX+Math.cos(a)*WR,y:WCY+Math.sin(a)*WR}}
+function addWheel(){ents.push({k:'wheel',x:WX,y:WY});for(const dx of[-70,-35,35,70])addObst(WX+dx,WY-4,12);addObst(WX,WY-6,16)}
+function drawWheel(c,e,tm){const ang=wheelAngle(),lit=nightK>.2;
+ c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(WX,WY+2,110,16,0,0,7);c.fill();
+ c.strokeStyle='#7a6a8a';c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(WX-78,WY);c.lineTo(WX,WCY);c.lineTo(WX+78,WY);c.stroke();
+ c.lineWidth=2;c.strokeStyle='#e9e4f2';for(let i=0;i<WN;i++){const p=cabinPos(i,ang);c.beginPath();c.moveTo(WX,WCY);c.lineTo(p.x,p.y);c.stroke()}
+ c.lineWidth=5;c.strokeStyle='#ff8fb1';c.beginPath();c.arc(WX,WCY,WR,0,7);c.stroke();c.lineWidth=2;c.strokeStyle='#ffd1e0';c.beginPath();c.arc(WX,WCY,WR-12,0,7);c.stroke();
+ for(let i=0;i<24;i++){const a=ang+i*Math.PI*2/24;c.fillStyle=lit?['#ffd23f','#ff6a88','#6bcf7f','#4d96ff'][i%4]:'#fff';c.globalAlpha=lit?.6+.4*Math.sin(tm*4+i):1;c.beginPath();c.arc(WX+Math.cos(a)*WR,WCY+Math.sin(a)*WR,3,0,7);c.fill()}c.globalAlpha=1;
+ c.fillStyle='#ffd23f';c.beginPath();c.arc(WX,WCY,10,0,7);c.fill();c.fillStyle='#e0a800';c.beginPath();c.arc(WX,WCY,4,0,7);c.fill();
+ const cols=['#e5484d','#4d96ff','#ffd23f','#6bcf7f','#9b6bff','#ff8fb1','#ffb347','#4dd0c8'];
+ for(let i=0;i<WN;i++){const p=cabinPos(i,ang);c.strokeStyle='#5a4a6a';c.lineWidth=2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x,p.y+8);c.stroke();
+  c.fillStyle=cols[i];rr(c,p.x-26,p.y+6,52,10,5);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(p.x-24,p.y+16,48,16);c.fillStyle=cols[i];rr(c,p.x-26,p.y+28,52,13,5);c.fillStyle='rgba(255,255,255,.5)';c.fillRect(p.x-22,p.y+31,44,2)}
+ c.fillStyle='#8a5c38';rr(c,WX-34,WY-10,68,12,4);c.fillStyle='#ffd23f';c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🎡',WX,WY-4)}
+function riderPos(cab){const p=cabinPos(cab,wheelAngle());return{x:p.x,y:p.y+30}}
+function nearWheel(){return me.scene==='forest'&&Math.hypot(me.x-WX,me.y-WY)<170}
+function boardWheel(){const ang=wheelAngle();let best=0,bd=1e9;for(let i=0;i<WN;i++){const a=((ang+i*Math.PI*2/WN)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),d=Math.abs(a-Math.PI/2);if(d<bd){bd=d;best=i}}
+ cancelFish();me.ride=best;target=null;setState('sit');dirty=true;sfx.pop();if(playerRef)playerRef.update({ride:best});wheelUI()}
+function leaveWheel(){me.ride=null;me.x=WX+(Math.random()-.5)*40;me.y=WY+46;setState('idle');dirty=true;if(playerRef)playerRef.update({ride:null});wheelUI()}
+function wheelUI(){const bar=$('#wheelBar');const show=nearWheel()||me.ride!=null;bar.classList.toggle('hidden',!show);if(!show)return;
+ $('#rideBtn').textContent=me.ride!=null?'🚪 '+t('offA'):'🎡 '+t('rideA');const own=isOwnerCat(me);$('#wCtl').classList.toggle('hidden',!own);$('#wCtl').textContent=wheel.on?'⏸ '+t('wStop'):'▶ '+t('wStart')}
+function setupWheel(){roomRef.child('wheel').on('value',s=>{wheel=s.val()||{on:false,t0:0,a0:0};wheelUI()})}
+function wheelToggle(){if(!roomRef||!isOwnerCat(me))return;const a=wheelAngle()%(Math.PI*2);roomRef.child('wheel').set(wheel.on?{on:false,a0:a,t0:0}:{on:true,a0:a,t0:firebase.database.ServerValue.TIMESTAMP});sfx.chime()}
+let wTick=0;function wheelTick(){if(me.ride!=null){if(me.scene!=='forest'){me.ride=null;return}const p=riderPos(me.ride);me.x=p.x;me.y=p.y;if(me.state!=='sit')me.state='sit';dirty=true}
+ if(performance.now()-wTick>300){wTick=performance.now();wheelUI()}}
 
-genWorld();spawnAnimals();addMoreTreasure();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();resize();boot();requestAnimationFrame(frame);
+$('#rideBtn').onclick=()=>{ac();if(me.ride!=null)leaveWheel();else boardWheel()};$('#wCtl').onclick=()=>wheelToggle();
+genWorld();addWheel();spawnAnimals();addMoreTreasure();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();resize();boot();requestAnimationFrame(frame);
 </script>
 </body>
 </html>

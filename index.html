@@ -1222,14 +1222,15 @@ const BF=[];for(let i=0;i<10;i++){const r=mulberry32(900+i);const hub=i<7?[18,50
 function bfPos(b,T){return{x:b.cx+Math.sin(T*b.a+b.p)*70+Math.sin(T*1.7+b.q)*18,y:b.cy+Math.sin(T*b.b+b.q)*45+Math.cos(T*2.3+b.p)*12}}
 function spawnAnimals(){
  const add=(k,cxT,cyT,r,extra)=>{const p=grassSpot(cxT,cyT,r);animals.push(Object.assign({k,x:p.x,y:p.y,hx:cxT*TS,hy:cyT*TS,hr:r*TS,dir:R2()<.5?-1:1,st:'idle',t:R2()*3,ph:R2()*9,z:0,tx:p.x,ty:p.y,seed:R2()*9},extra||{}))};
- [[18,50],[22,44],[14,56],[30,47],[24,58],[36,30]].forEach(([x,y])=>add('rabbit',x,y,5,{col:R2()<.3?'#f4efe8':'#b89a7c'}));
- [[40,24],[58,30],[30,36],[62,58],[50,52]].forEach(([x,y])=>add('squirrel',x,y,6));
- add('deer',26,28,7);add('fawn',26,28,7);add('fox',55,55,10);add('hedgehog',38,50,6);add('hedgehog',60,24,6);
+ [[41,45],[49,45],[44,35],[18,50],[22,44],[14,56],[30,47],[24,58],[36,30]].forEach(([x,y])=>add('rabbit',x,y,5,{col:R2()<.3?'#f4efe8':'#b89a7c'}));
+ [[39,38],[57,40],[40,24],[58,30],[30,36],[62,58],[50,52]].forEach(([x,y])=>add('squirrel',x,y,6));
+ add('deer',26,28,7);add('fawn',26,28,7);add('fox',46,46,9);add('fox',55,55,10);add('hedgehog',47,38,4);add('hedgehog',38,50,6);add('deer',37,46,5);add('hedgehog',60,24,6);
  for(let i=0;i<4;i++){const a=R2()*6.28;animals.push({k:'frog',x:(72+Math.cos(a)*10.4)*TS,y:(47+Math.sin(a)*6.9)*TS,dir:Math.cos(a)>0?-1:1,st:'idle',t:R2()*5,ph:R2()*9,z:0,ang:a,seed:R2()*9})}
  const perchTrees=[];for(const e of ents){if(e.k!=='oak'&&e.k!=='pine'&&e.k!=='birch'&&e.k!=='sakura')continue;const tx=e.x/TS,ty=e.y/TS;if(tx<4||tx>MW-4||ty>MH-4)continue;
    for(const [px,py] of [[45,41],[44.5,8],[52,36],[18,50],[66,44],[30,30],[58,58]])if(Math.hypot(tx-px,ty-py)<9){perchTrees.push(e);break}}
  const pick=[],pr=mulberry32(777);for(let i=0;i<Math.min(24,perchTrees.length);i++)pick.push(perchTrees[Math.floor(pr()*perchTrees.length)]);
- owls=[{perches:pick,off:0},{perches:pick.slice().reverse(),off:7}];
+ const near=ents.filter(e=>(e.k==='oak'||e.k==='pine'||e.k==='birch')&&(Math.hypot(e.x/TS-45,e.y/TS-41)<8||Math.hypot(e.x/TS-52,e.y/TS-36)<8));const pick0=[];for(let i=0;i<Math.min(12,near.length);i++)pick0.push(near[Math.floor(pr()*near.length)]);
+ owls=[{perches:pick0.length?pick0:pick,off:0},{perches:pick,off:7},{perches:pick.slice().reverse(),off:3}];
 }
 function catsInForest(){const a=[];if(me.scene==='forest')a.push(me);for(const k in players){const p=players[k];if(k!==uid&&p.online&&disp[k]&&(p.scene||'forest')==='forest')a.push(disp[k])}return a}
 function nearestCat(x,y){let best=null,bd=1e9;for(const c of catsInForest()){const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;best=c}}return{c:best,d:bd}}

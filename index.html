@@ -1876,6 +1876,7 @@ function sideW(){return innerWidth>900?370:Math.min(innerWidth*.46,380)+16}
 /* full screen: Android/desktop use the Fullscreen API; iPhone needs Add to Home Screen */
 const isStandalone=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if(isStandalone())document.body.classList.add('standalone');
+if(/iPhone|iPod/.test(navigator.userAgent)||!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))document.body.classList.add('standalone');
 $('#fsBtn').onclick=()=>{const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen;
  if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
  if(req&&!/iPhone|iPod/.test(navigator.userAgent)){try{const r=req.call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>showFsHelp());if(screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock()}catch(_){}}catch(_){showFsHelp()}}

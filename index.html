@@ -686,8 +686,8 @@ function backCat(c,x,y,s,col,tailRight,tm,ph){c.save();c.translate(x,y);c.scale(
  tri(c,-15,-66,-12,-90,-2,-74);tri(c,15,-66,12,-90,2,-74);c.strokeStyle=col.dark;c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(tailRight?18:-18,-4);c.quadraticCurveTo(tailRight?40:-40,-4+Math.sin(tm*2+ph)*4,tailRight?36:-36,-24);c.stroke();c.restore()}
 const panoHits={bc:null,me:null};
 $('#pano').addEventListener('pointerdown',e=>{const x=e.clientX,y=e.clientY,h=panoHits;
- if(h.bc&&Math.hypot(h.bc.x-x,h.bc.y-y)<h.bc.r){openChat(!chatOpen);return}
- if(h.me&&Math.hypot(h.me.x-x,h.me.y-y)<h.me.r){const n=performance.now();if(n-lastMeTap<450){openChat(!chatOpen);lastMeTap=0}else lastMeTap=n}});
+ if(h.bc&&Math.hypot(h.bc.x-x,h.bc.y-y)<h.bc.r*1.3){openChat(true);return}
+ if(h.me&&Math.hypot(h.me.x-x,h.me.y-y)<h.me.r){const n=performance.now();if(n-lastMeTap<450){openChat(true);lastMeTap=0}else lastMeTap=n}});
 function drawPano(tm){
   const W=(innerWidth>900&&(chatOpen||pubOpen))?innerWidth-370:innerWidth,H=(innerWidth<=900&&(chatOpen||pubOpen))?innerHeight*.6:innerHeight;
   const p=$('#pano'),c=p.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1a1426';c.fillRect(0,0,innerWidth,innerHeight);
@@ -921,7 +921,11 @@ $('#sClose').onclick=()=>$('#settings').classList.add('hidden');
 $('#sLogout').onclick=()=>{store.set('profile',null);location.reload()};
 $('#settingsBtn').onclick=()=>{buildSettings();$('#settings').classList.remove('hidden')};
 $('#placesBtn').onclick=e=>{e.stopPropagation();$('#places').classList.toggle('hidden')};
-$('#chatBtn').onclick=()=>openPub(!pubOpen);$('#chatClose').onclick=()=>openChat(false);
+let lpT=null,lpDone=false;
+$('#chatBtn').addEventListener('pointerdown',()=>{lpDone=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;openChat(true)},700)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#chatBtn').addEventListener(ev,()=>clearTimeout(lpT)));
+$('#chatBtn').addEventListener('contextmenu',e=>e.preventDefault());
+$('#chatBtn').onclick=()=>{if(lpDone){lpDone=false;return}if(chatOpen){openChat(false);return}openPub(!pubOpen)};$('#chatClose').onclick=()=>openChat(false);
 $('#emojiBtn').onclick=()=>{$('#picker').classList.toggle('hidden');buildPicker()};
 $('#meowBtn').onclick=()=>{ac();sfx.meow();sendMsg({type:'meow',text:'🐱'})};
 $('#sendBtn').onclick=doSend;
@@ -1575,8 +1579,8 @@ function blackCatTick(dt){let o=null;
 const bcVisible=()=>bc.on&&bc.scene===me.scene;
 function blackMeow(){bc.meowT=performance.now();sfx.meow();if(bcVisible())parts.push({x:bc.x,y:bc.y-36,vx:0,vy:-20,life:1.2,ch:'🎵',sz:12})}
 function drawBlackMeow(){if(!bcVisible()||performance.now()-bc.meowT>2600)return;const [px,py]=screenPos(bc.x,bc.y);drawBubble(px,py-40*Z,'Meow! 🐾')}
-function tapCats(x,y){if(bcVisible()&&Math.hypot(bc.x-x,bc.y-14-y)<28){openChat(!chatOpen);return true}
- if(Math.hypot(me.x-x,me.y-18-y)<26){const n=performance.now();if(n-lastMeTap<450){openChat(!chatOpen);lastMeTap=0;return true}lastMeTap=n}return false}
+function tapCats(x,y){if(bcVisible()&&Math.hypot(bc.x-x,bc.y-14-y)<34){openChat(true);return true}
+ if(Math.hypot(me.x-x,me.y-18-y)<26){const n=performance.now();if(n-lastMeTap<450){openChat(true);lastMeTap=0;return true}lastMeTap=n}return false}
 function setupPrivacy(){roomRef.child('owner').transaction(v=>v||uid);roomRef.child('owner').on('value',s=>{ownerUid=s.val()})}
 $('#claimCat').onclick=()=>{if(roomRef){roomRef.child('owner').set(uid);toast('🐈‍⬛ ✓')}};
 

@@ -176,6 +176,15 @@ body.gpOn #joy{display:none!important}
 .sea.small i{font-size:10px}.sea button.hit,.sea i.hit{background:#ff8a5a}.sea button.sunk{background:#c0392b}.sea button.miss,.sea i.miss{background:#9cc3f5;color:#2a5fb8;font-weight:900}.sea i.ship{background:#6a6774}.sea i.ship.hit{background:#e5484d}.sea .lst{box-shadow:0 0 0 2px #ffd23f}
 @media (min-width:901px){#gp{left:12px;transform:none;top:96px;max-height:calc(100vh - 190px)}}
 #olderBtn{display:block;margin:6px auto 10px;border:0;border-radius:14px;padding:8px 14px;font-weight:800;font-size:13px;background:#f1e6ee;color:#6a5066}
+.mThumb{display:block;border:0;padding:0;border-radius:14px;background-size:cover;background-position:center;position:relative;overflow:hidden;cursor:pointer;max-width:100%}
+.mThumb::before{content:'';position:absolute;inset:-20px;background:inherit;filter:blur(14px) saturate(.8);}
+.mThumb span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);background:rgba(40,25,45,.25)}
+.msg.media{padding:5px}
+#mediaView{position:fixed;inset:0;z-index:60;background:rgba(10,6,14,.92);display:flex;align-items:center;justify-content:center}#mediaView.hidden{display:none}
+#mvBody{max-width:100vw;max-height:100dvh;display:flex;align-items:center;justify-content:center}#mvBody img,#mvBody video{max-width:100vw;max-height:92dvh;border-radius:10px}
+#mvClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:20px;font-weight:900}
+.mvLoad{color:#fff;font-size:34px}
+#mediaBusy{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:55;background:rgba(30,20,40,.85);color:#fff;font-weight:900;border-radius:14px;padding:10px 16px}#mediaBusy.hidden{display:none}
 #pubTyping{font-size:12px;font-style:italic;color:#8a6f86;padding:0 12px;height:0;overflow:hidden;transition:height .2s}#pubTyping.on{height:18px}
 #wheelBar{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;display:flex;gap:8px;z-index:13}#wheelBar button{border:0;border-radius:16px;padding:11px 16px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8fb1,#9b6bff);box-shadow:0 4px 14px rgba(0,0,0,.3)}#wheelBar #wCtl{background:linear-gradient(135deg,#ffd23f,#ff9f43);color:#3a2a3f}
 @media (max-width:900px){#wheelBar{bottom:118px}}
@@ -280,10 +289,12 @@ body.pano #chat,body.pano #pub{height:40%}
     <div id="inputRow">
       <button id="emojiBtn">😊</button>
       <button id="meowBtn" title="Meow">🐱</button>
+      <button id="photoBtn" title="Photo / video">📷</button><input type="file" id="fileIn" accept="image/*,video/*" hidden>
       <input id="msgIn" maxlength="1000" autocomplete="off">
       <button id="sendBtn">➤</button>
     </div>
   </div>
+  <div id="mediaView" class="hidden"><button id="mvClose">✕</button><div id="mvBody"></div></div><div id="mediaBusy" class="hidden"></div>
   <div id="pub" class="card closed">
     <div id="pubHead"><span>🌲 Forest Chat</span><button class="iconBtn" id="pubClose" style="width:32px;height:32px;font-size:15px;box-shadow:none">✕</button></div>
     <div id="pubMsgs"></div>
@@ -955,7 +966,7 @@ async function sendMsg(m){
   if(!roomRef)return;const o=other();
   m.uid=uid;m.name=profile.name;m.lang=profile.lang;m.ts=firebase.database.ServerValue.TIMESTAMP;
   const ref=roomRef.child('messages').push(m);sfx.send();
-  if(m.type==='text'){bubbles[uid]={text:m.text,t:performance.now()};if(/❤|💕|💖|💗|😘|😍|🥰|love|seviyorum|aşk/i.test(m.text))burst(me.x,me.y,'love');
+  if(m.type==='text'){bubbles[uid]={text:m.text,t:performance.now()};
     const langs=new Set(['en','tr']);langs.delete(profile.lang);
     for(const tl of langs){const tr=await translate(m.text,tl,profile.lang);if(tr)ref.child('tr/'+tl).set(tr)}}
 }
@@ -972,7 +983,8 @@ function renderMsg(id,m){
   el.className='msg '+(isMe?'me':'them')+(m.type==='sticker'?' sticker':'')+(m.type==='tsticker'?' textSticker':'')+(m.type==='meow'||m.type==='gift'?' meow':'');
   el.innerHTML='';
   const body=document.createElement('div');body.style.whiteSpace='pre-wrap';
-  if(m.type==='gift')body.textContent=giftText(m);
+  if(m.type==='photo'||m.type==='video'){el.classList.add('media');el.appendChild(mediaThumbEl(id,m))}
+  else if(m.type==='gift')body.textContent=giftText(m);
   else if(m.type==='meow')body.textContent=`🐱 ${m.name} ${isMe?'— Meow!':t('meowed')}`;
   else{const tx=msgText(m);
     if(m._orig&&tx.alt)body.textContent=tx.alt;else if(tx.show)body.textContent=tx.show;else{body.textContent=tx.alt||'';body.style.opacity=.6;
@@ -2713,6 +2725,51 @@ function drawNpcKart(c,e,tm){drawKart(c,e.x,e.y,e.h,e.r.c,false,tm);c.font='22px
 setInterval(raceTick,200);
 
 PLACES.race={x:108*TS,y:61*TS+5.4*TS*1.14+60};L.en.places.race='🏎️ Kart track';L.tr.places.race='🏎️ Kart pisti';
+/* ================= PHOTOS & SHORT VIDEOS in private chat ================= */
+const MEDIA_MAXV=20;const mediaCache=new Map();
+function mtt(en,tr){return LANG==='tr'?tr:en}
+$('#photoBtn').onclick=()=>{ac();$('#fileIn').value='';$('#fileIn').click()};
+$('#fileIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{if(f.type.startsWith('video/'))await sendVideo(f);else if(f.type.startsWith('image/')||/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name))await sendPhoto(f);else toast('📎 '+mtt('Only photos and videos','Sadece fotoğraf ve video'))}
+ catch(err){console.warn(err);mediaBusy(null);toast('⚠️ '+mtt("Couldn't send that file",'Dosya gönderilemedi'))}};
+function mediaBusy(txt){const el=$('#mediaBusy');if(!txt){el.classList.add('hidden');return}el.textContent=txt;el.classList.remove('hidden')}
+function loadImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>res({im,u});im.onerror=()=>rej(new Error('img'));im.src=u})}
+function drawScaled(src,sw,sh,max,q){const k=Math.min(1,max/Math.max(sw,sh));const w=Math.max(1,Math.round(sw*k)),h=Math.max(1,Math.round(sh*k));const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);return{d:cv.toDataURL('image/jpeg',q),w,h}}
+async function sendPhoto(f){mediaBusy('📷 '+mtt('Preparing photo…','Fotoğraf hazırlanıyor…'));const{im,u}=await loadImg(f);
+ let big=drawScaled(im,im.naturalWidth,im.naturalHeight,1440,.78);if(big.d.length>900000)big=drawScaled(im,im.naturalWidth,im.naturalHeight,1080,.7);
+ const th=drawScaled(im,im.naturalWidth,im.naturalHeight,48,.5);URL.revokeObjectURL(u);await postMedia('photo',big.d,th.d,big.w,big.h,0)}
+function pickRecMime(){const c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm'];for(const m of c){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ''}
+function blobToData(b){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
+async function sendVideo(f){mediaBusy('🎬 '+mtt('Preparing video…','Video hazırlanıyor…'));const u=URL.createObjectURL(f);const v=document.createElement('video');v.src=u;v.playsInline=true;v.muted=false;v.preload='auto';v.setAttribute('playsinline','');
+ await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('video'));setTimeout(()=>rej(new Error('meta timeout')),15000)});
+ const dur=v.duration||0;if(dur>MEDIA_MAXV+.5){URL.revokeObjectURL(u);mediaBusy(null);toast('⏱️ '+mtt(`Videos can be up to ${MEDIA_MAXV} seconds`,`Videolar en fazla ${MEDIA_MAXV} saniye olabilir`));return}
+ const W0=v.videoWidth||640,H0=v.videoHeight||360;
+ // small files go as they are
+ if(f.size<3.2e6){const d=await blobToData(f);v.currentTime=Math.min(.3,dur/2);await new Promise(r=>{v.onseeked=r;setTimeout(r,2000)});const th=drawScaled(v,W0,H0,48,.5);URL.revokeObjectURL(u);await postMedia('video',d,th.d,W0,H0,dur);return}
+ const mime=pickRecMime();if(!mime){URL.revokeObjectURL(u);mediaBusy(null);toast('⚠️ '+mtt('This browser cannot shrink videos — try a shorter clip','Bu tarayıcı videoyu küçültemiyor — daha kısa bir video dene'));return}
+ const k=Math.min(1,540/Math.max(W0,H0));const w=Math.round(W0*k/2)*2,h=Math.round(H0*k/2)*2;const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
+ const stream=cv.captureStream(30);let actx=null;try{actx=new (window.AudioContext||window.webkitAudioContext)();const srcN=actx.createMediaElementSource(v);const dst=actx.createMediaStreamDestination();srcN.connect(dst);dst.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
+ const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:700000,audioBitsPerSecond:64000});const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ v.currentTime=0;await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)});g.drawImage(v,0,0,w,h);const th=drawScaled(cv,w,h,48,.5);
+ const done=new Promise(r=>rec.onstop=r);rec.start(500);await v.play();let raf;const step=()=>{g.drawImage(v,0,0,w,h);mediaBusy('🎬 '+mtt('Preparing video…','Video hazırlanıyor…')+' '+Math.round(100*v.currentTime/Math.max(dur,.1))+'%');if(!v.ended&&!v.paused)raf=requestAnimationFrame(step)};step();
+ await new Promise(r=>{v.onended=r;setTimeout(r,(dur+3)*1000)});cancelAnimationFrame(raf);rec.stop();await done;try{actx&&actx.close()}catch(e){}URL.revokeObjectURL(u);
+ const blob=new Blob(chunks,{type:mime.split(';')[0]});if(blob.size>7.5e6){mediaBusy(null);toast('⚠️ '+mtt('Video is too big — try a shorter clip','Video çok büyük — daha kısa bir video dene'));return}
+ await postMedia('video',await blobToData(blob),th.d,w,h,dur)}
+async function postMedia(type,data,thumb,w,h,dur){if(!roomRef)return;mediaBusy('⬆️ '+mtt('Sending…','Gönderiliyor…'));const mref=roomRef.child('media').push();
+ await mref.set({d:data,t:type,by:uid,ts:firebase.database.ServerValue.TIMESTAMP});mediaCache.set(mref.key,data);
+ await sendMsg({type,mid:mref.key,th:thumb,w,h,dur:Math.round(dur||0),text:type==='photo'?'📷':'🎬'});mediaBusy(null);const el=$('#msgs');el.scrollTop=el.scrollHeight}
+function mediaThumbEl(id,m){const box=document.createElement('button');box.className='mThumb';const ar=m.w&&m.h?m.w/m.h:1;const W=ar>=1?210:Math.round(210*ar),H=Math.round(W/ar);box.style.width=W+'px';box.style.height=Math.min(H,280)+'px';
+ box.style.backgroundImage=`url(${m.th})`;box.innerHTML=`<span>${m.type==='video'?'▶️':'📷'} ${mtt('Tap to view','Görmek için dokun')}${m.type==='video'&&m.dur?' · '+m.dur+'s':''}</span>`;
+ box.onclick=e=>{e.stopPropagation();openMedia(m)};return box}
+async function openMedia(m){const ov=$('#mediaView'),body=$('#mvBody');ov.classList.remove('hidden');body.innerHTML='<div class="mvLoad">⏳</div>';
+ let d=mediaCache.get(m.mid);if(!d){try{const s=await roomRef.child('media/'+m.mid+'/d').once('value');d=s.val();if(d)mediaCache.set(m.mid,d)}catch(e){}}
+ if(ov.classList.contains('hidden'))return;if(!d){body.innerHTML=`<div class="mvLoad">⚠️ ${mtt('Could not load','Yüklenemedi')}</div>`;return}
+ if(m.type==='video'){body.innerHTML='';const vv=document.createElement('video');vv.src=d;vv.controls=true;vv.autoplay=true;vv.playsInline=true;vv.setAttribute('playsinline','');body.appendChild(vv)}
+ else{body.innerHTML='';const im=document.createElement('img');im.src=d;body.appendChild(im)}}
+function closeMedia(){const ov=$('#mediaView');ov.classList.add('hidden');$('#mvBody').innerHTML=''}
+$('#mvClose').onclick=closeMedia;$('#mediaView').onclick=e=>{if(e.target.id==='mediaView')closeMedia()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedia()});
+
 genWorld();addWheel();addPicnic();addTrack();spawnAnimals();for(const an of animals){if(Math.hypot((an.x-TKX)/TKA,(an.y-TKY)/TKB)<1.6){an.x=TKX-TKA*2;an.y=TKY+(Math.random()-.5)*200;if(an.hx!=null){an.hx=an.x;an.hy=an.y}}if(an.hx!=null&&Math.hypot(an.hx-PTX,an.hy-PTY)<170){an.hx+=an.hx<PTX?-170:170}if(Math.hypot(an.x-PTX,an.y-PTY)<120){an.x+=an.x<PTX?-150:150}}addMoreTreasure();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();paintTrack(ground.getContext('2d'));resize();boot();requestAnimationFrame(frame);
 </script>
 </body>

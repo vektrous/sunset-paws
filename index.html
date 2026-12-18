@@ -201,6 +201,11 @@ body.gpOn #joy{display:none!important}
 .albDay{grid-column:1/-1;font-size:12px;font-weight:800;color:#8a6f86;margin:6px 2px 0}
 .albEmpty{grid-column:1/-1;text-align:center;color:#8a6f86;font-weight:700;padding:30px 10px}
 #chat.alb #msgs,#chat.alb #typingLbl,#chat.alb #preview,#chat.alb #picker,#chat.alb #inputRow{display:none!important}
+#mini{position:fixed!important;left:auto!important;bottom:auto!important;inset:auto;top:calc(64px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:160px;height:118px;border-radius:14px;border:3px solid rgba(255,248,240,.95);box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:12;cursor:pointer;background:#4f8fd0}#mini.hidden{display:none}
+@media (max-width:900px){#mini{width:112px;height:83px;border-width:2px;border-radius:12px}}
+#bigMap{position:fixed;inset:0;z-index:58;background:rgba(20,12,26,.6);display:flex;align-items:center;justify-content:center}#bigMap.hidden{display:none}
+#bmBox{background:#fff8ef;border-radius:20px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.4)}#bmHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 4px 8px;font-family:Nunito,sans-serif;color:#4a3346}#bmHead b{font-size:15px}
+#bmClose{border:0;background:#eadde6;border-radius:10px;width:34px;height:34px;font-weight:900}#bmCanvas{display:block!important;position:static!important;border-radius:12px;cursor:crosshair}
 #pubTyping{font-size:12px;font-style:italic;color:#8a6f86;padding:0 12px;height:0;overflow:hidden;transition:height .2s}#pubTyping.on{height:18px}
 #wheelBar{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;display:flex;gap:8px;z-index:13}#wheelBar button{border:0;border-radius:16px;padding:11px 16px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8fb1,#9b6bff);box-shadow:0 4px 14px rgba(0,0,0,.3)}#wheelBar #wCtl{background:linear-gradient(135deg,#ffd23f,#ff9f43);color:#3a2a3f}
 @media (max-width:900px){#wheelBar{bottom:118px}}
@@ -313,6 +318,8 @@ body.pano #chat,body.pano #pub{height:40%}
     </div>
   </div>
   <button id="updBar" class="hidden"></button>
+  <canvas id="mini" class="hidden"></canvas>
+  <div id="bigMap" class="hidden"><div id="bmBox"><div id="bmHead"><b id="bmTitle"></b><button id="bmClose">✕</button></div><canvas id="bmCanvas"></canvas></div></div>
   <div id="mediaView" class="hidden"><button id="mvClose">✕</button><div id="mvBody"></div></div><div id="mediaBusy" class="hidden"></div>
   <div id="pub" class="card closed">
     <div id="pubHead"><span>🌲 Forest Chat</span><button class="iconBtn" id="pubClose" style="width:32px;height:32px;font-size:15px;box-shadow:none">✕</button></div>
@@ -1149,9 +1156,9 @@ function boot(){
 }
 /* =================== EXPANSION: home, wardrobe, fishing, gathering, gifts =================== */
 Object.assign(L.en,{wardrobe:'Wardrobe',hats:'Hats',glasses:'Glasses',neckT:'Neck',backT:'Back',fur:'Fur',save:'Save outfit',bag:'Bag & collection',give:'Give to',gaveYou:'gave you',youGave:'You gave',emptyBag:'Tap an item you own to gift it. Go fishing 🎣 at the pond or pick 🌸 in the meadow!',fishA:'Fish',pickA:'Pick',exitHome:'Go outside',decorate:'Decorate',doneD:'Done',wallT:'Wall',floorT:'Floor',furniture:'Furniture',castWait:'🎣 Waiting for a bite…',bite:'❗ BITE! Tap now!',caught:'You caught',gotAway:'It got away… 💨',tooEarly:'Too early — it swam off!',again:'🎣 Cast again',stopF:'Stop',reel:'Reel in!',newT:'NEW!',collected:'collected',tapPlace:'Tap the room to place it ✨',noLove:'Your friend needs to join first',welcome:'Welcome'});
-L.en.places.home='🏠 Our home';
+L.en.places.home='🏠 Cottage';
 Object.assign(L.tr,{wardrobe:'Gardırop',hats:'Şapkalar',glasses:'Gözlükler',neckT:'Boyun',backT:'Sırt',fur:'Tüy',save:'Kıyafeti kaydet',bag:'Çanta & koleksiyon',give:'Hediye et:',gaveYou:'sana hediye verdi:',youGave:'Hediye verdin:',emptyBag:'Hediye etmek için sahip olduğun bir eşyaya dokun. Gölette balık tut 🎣 ya da çayırda çiçek topla 🌸!',fishA:'Balık tut',pickA:'Topla',exitHome:'Dışarı çık',decorate:'Dekore et',doneD:'Bitti',wallT:'Duvar',floorT:'Zemin',furniture:'Mobilya',castWait:'🎣 Balık bekleniyor…',bite:'❗ VURDU! Hemen dokun!',caught:'Yakaladın:',gotAway:'Kaçtı… 💨',tooEarly:'Çok erken — yüzüp gitti!',again:'🎣 Tekrar at',stopF:'Bırak',reel:'Çek!',newT:'YENİ!',collected:'toplandı',tapPlace:'Yerleştirmek için odaya dokun ✨',noLove:'Önce arkadaşının katılması gerek',welcome:'Hoş geldin'});
-L.tr.places.home='🏠 Evimiz';
+L.tr.places.home='🏠 Kulübe';
 const nm=a=>a[LANG==='tr'?1:0];
 const sameScene=p=>(p.scene||'forest')===(me.scene||'forest')&&(me.scene!=='house'||(p.room||'living')===(me.room||'living'));
 me.scene='forest';
@@ -2806,7 +2813,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedia(
 
 
 /* ===== update checker ===== */
-const APPV=14;
+const APPV=15;
 async function checkUpdate(){if(location.protocol==='file:')return;try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV){const b=$('#updBar');b.textContent='🔄 '+(LANG==='tr'?'Yeni sürüm var — güncellemek için dokun':'Update available — tap to refresh');b.classList.remove('hidden');b.onclick=()=>location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,6000);setInterval(checkUpdate,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
@@ -2919,6 +2926,45 @@ $('#albSave').onclick=async e=>{e.stopPropagation();ac();const pano=!$('#pano').
   const mref=roomRef.child('media').push();await mref.set({d:big.d,t:'photo',by:uid,ts:firebase.database.ServerValue.TIMESTAMP});mediaCache.set(mref.key,big.d);
   const ent={t:'photo',th:th2.d,w:big.w,h:big.h,dur:0,by:uid,ts:Date.now(),src:'moment'};await roomRef.child('album/'+mref.key).set(Object.assign({},ent,{ts:firebase.database.ServerValue.TIMESTAMP}));albData[mref.key]=ent;renderAlbum();sfx.chime();toast('📸 '+(LANG==='tr'?'Albüme kaydedildi':'Saved to the album'))}
  catch(err){toast('⚠️ '+String(err&&err.message||err).slice(0,60))}};
+
+/* ================= MINI MAP + BIG MAP ================= */
+let mmBase=null;const MMS=2;// px per tile in base image
+const MM_LMK=[['🏡',52,35.5,'home'],['🔥',45,41,'fire'],['🧺',40,46,'picnic'],['🌷',104,24,'garden'],['🌅',44.5,7,'look'],['🦆',72,47,'pond'],['🚣',66.6,47,'boat'],['🌸',18,50,'meadow'],['🎡',100,46,'wheel'],['🏎️',108,61,'race'],['💜',104,72,'lav']];
+function buildMiniBase(){const c=document.createElement('canvas');c.width=MW*MMS*2;c.height=MH*MMS*2;const g=c.getContext('2d');const k=MMS*2/TS;
+ g.fillStyle='#4f8fd0';g.fillRect(0,0,c.width,c.height);g.drawImage(ground,0,0,c.width,c.height);
+ g.fillStyle='rgba(30,80,40,.55)';for(const e of ents){if(e.k==='pine'||e.k==='oak'||e.k==='birch'){g.beginPath();g.arc(e.x*k,e.y*k,e.k==='pine'?2.4:2.8,0,7);g.fill()}}
+ for(const e of ents){if(e.k==='house'){g.fillStyle='#c0504d';g.fillRect(e.x*k-6,e.y*k-8,12,9)}}
+ mmBase=c}
+function mmDots(g,sx,sy,big){const dot=(x,y,col,r,ring)=>{g.fillStyle=col;g.beginPath();g.arc(x*sx,y*sy,r,0,7);g.fill();if(ring){g.strokeStyle='#fff';g.lineWidth=big?2.5:1.6;g.stroke()}};
+ const t=performance.now()/1000;const o=other();if(o&&o.online&&disp[o.uid]&&(o.scene||'forest')==='forest')dot(disp[o.uid].x,disp[o.uid].y,'#ff6f91',big?7:3.6,true);
+ if(me.scene==='forest'){const pr=(big?7:3.6)*(1+.15*Math.sin(t*5));dot(me.x,me.y,'#ffd23f',pr,true)}}
+function drawMini(){const cv=$('#mini');if(!cv||cv.classList.contains('hidden'))return;if(!mmBase)buildMiniBase();const dpr=Math.min(2,devicePixelRatio||1);const W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(mmBase,0,0,W,H);
+ // view rectangle
+ const sx=W/(MW*TS),sy=H/(MH*TS);if(typeof camX==='number'){g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1;g.strokeRect(camX*sx,camY*sy,(W/Z)*sx,(H/Z)*sy)}
+ mmDots(g,sx,sy,false)}
+function miniVisible(){const side=sideChat()&&(chatOpen||pubOpen);return me.scene==='forest'&&$('#pano').classList.contains('hidden')&&!side&&!gpOpen&&!(innerWidth<=900&&(chatOpen||pubOpen))}
+setInterval(()=>{const cv=$('#mini');if(!cv)return;cv.classList.toggle('hidden',!miniVisible());drawMini();if(!$('#bigMap').classList.contains('hidden'))drawBig()},250);
+$('#mini').onclick=e=>{e.stopPropagation();ac();openBig()};
+function openBig(){$('#bigMap').classList.remove('hidden');$('#bmTitle').textContent='🗺️ '+(LANG==='tr'?'Harita — gitmek istediğin yere dokun':'Map — tap where you want to go');drawBig()}
+function closeBig(){$('#bigMap').classList.add('hidden')}
+$('#bmClose').onclick=closeBig;$('#bigMap').onclick=e=>{if(e.target.id==='bigMap')closeBig()};
+function bigRect(){const cv=$('#bmCanvas');const maxW=Math.min(innerWidth-24,900),maxH=innerHeight-120;let w=maxW,h=w*MH/MW;if(h>maxH){h=maxH;w=h*MW/MH}return{w,h}}
+function drawBig(){const cv=$('#bmCanvas');if(!mmBase)buildMiniBase();const{w,h}=bigRect();const dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px'}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(mmBase,0,0,w,h);const sx=w/(MW*TS),sy=h/(MH*TS);
+ const P=L[LANG].places||L.en.places;g.textAlign='center';g.textBaseline='middle';
+ for(const[ic,x,y,k]of MM_LMK){const px=x*TS*sx,py=y*TS*sy;g.fillStyle='rgba(255,248,240,.92)';g.beginPath();g.arc(px,py,w>500?15:12,0,7);g.fill();g.font=`${w>500?17:13}px serif`;g.fillText(ic,px,py+1);
+  if(w>420){const lbl=String(P[k]||k).replace(/^\S+\s/,'');g.font='800 11px Nunito,system-ui';const tw=g.measureText(lbl).width+10;g.fillStyle='rgba(40,25,45,.72)';rr(g,px-tw/2,py+15,tw,16,8);g.fillStyle='#fff';g.fillText(lbl,px,py+23.5)}}
+ mmDots(g,sx,sy,true)}
+$('#bmCanvas').onclick=e=>{const cv=$('#bmCanvas'),r=cv.getBoundingClientRect();const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;let x=fx*MW*TS,y=fy*MH*TS;
+ // snap to a landmark if tapped close to one
+ let snap=null,bd=1e9;for(const[ic,lx,ly,k]of MM_LMK){const d=Math.hypot(lx*TS-x,ly*TS-y);if(d<bd){bd=d;snap=k}}
+ if(bd<3.2*TS&&snap){if(snap==='home'){closeBig();enterHouse();return}const d=PLACES[snap]||PLACES.fire;x=d.x;y=d.y}
+ if(y<5*TS)y=5*TS;closeBig();mmTravel(x,y)};
+function mmTravel(x,y){if(me.seat!=null)leaveTable();if(me.boat!=null)leaveBoat();if(me.kart){me.kart=false;kartV=0;playerRef&&playerRef.update({kart:null})}if(me.scene==='house')exitHouse();if(me.ride!=null){me.ride=null;playerRef&&playerRef.update({ride:null})}
+ for(let i=0;i<10;i++)parts.push({x:me.x+(Math.random()-.5)*30,y:me.y-15,vx:(Math.random()-.5)*80,vy:-30,life:.7,ch:'✨',sz:12});
+ let nx=x,ny=y;for(let r=0;r<160&&blocked(nx,ny);r+=6){nx=x+(Math.random()-.5)*r*2;ny=y+(Math.random()-.5)*r*2}
+ me.x=nx;me.y=ny;target=null;dirty=true;lastSend=0;if(me.state==='sleep'||me.state==='walk')setState('idle')}
 
 genWorld();addWheel();addGardens();addPicnic();addTrack();addPondExtras();spawnAnimals();for(const an of animals){if(Math.hypot((an.x-TKX)/TKA,(an.y-TKY)/TKB)<1.6){an.x=TKX-TKA*2;an.y=TKY+(Math.random()-.5)*200;if(an.hx!=null){an.hx=an.x;an.hy=an.y}}if(an.hx!=null&&Math.hypot(an.hx-PTX,an.hy-PTY)<170){an.hx+=an.hx<PTX?-170:170}if(Math.hypot(an.x-PTX,an.y-PTY)<120){an.x+=an.x<PTX?-150:150}}addMoreTreasure();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();paintTrack(ground.getContext('2d'));paintGardens(ground.getContext('2d'));paintPond(ground.getContext('2d'));resize();boot();requestAnimationFrame(frame);
 </script>

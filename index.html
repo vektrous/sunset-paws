@@ -342,6 +342,7 @@ body.pano #chat,body.pano #pub{height:40%}
   <button class="big" id="notifBtn" style="margin-top:4px;font-size:14px;padding:10px"></button>
   <label><input type="checkbox" id="soundIn" checked> 🔊 Sound / Ses</label>
   <button class="big" id="sClose"></button>
+  <div id="verLbl" style="text-align:center;font-size:12px;color:#8a6f86;margin-top:6px"></div>
   <a class="big" id="guideLink" href="guide/" target="_blank" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:linear-gradient(135deg,#6bcf7f,#2fa86a);color:#fff">📖 Oyun rehberi</a>
   <button class="big" id="claimCat" style="background:#3a3346;font-size:13px;padding:8px;margin-top:8px"></button>
   <button class="big" id="sLogout" style="background:#b9a8bd;font-size:13px;padding:8px;margin-top:8px"></button>
@@ -1072,7 +1073,7 @@ function buildSky(){const sel=$('#skyIn');sel.innerHTML='';const opts=[['fast',t
   for(const [v,n] of opts){const op=document.createElement('option');op.value=v;op.textContent=n;sel.appendChild(op)}sel.value=skyMode;
   const own=isOwnerCat(me);sel.disabled=!own;$('#sSkyHint').textContent=own?t('skyHint'):t('onlyCreator')}
 function updateNotifBtn(){const b=$('#notifBtn');if(!('Notification' in window)){b.textContent='—';return}b.textContent=Notification.permission==='granted'?t('notifOn'):Notification.permission==='denied'?t('notifDenied'):t('notifAsk')}
-function buildSettings(){const gl=$('#guideLink');if(gl)gl.textContent=LANG==='tr'?'📖 Oyun rehberi':'📖 Game guide (Turkish)';$('#sTitle').textContent='⚙️ '+t('settings');$('#sSkyL').textContent='🌅 '+t('sky');$('#sSkyHint').textContent=t('skyHint');$('#sColorL').textContent='🐱 '+t('color');$('#sNotifL').textContent='🔔 '+t('notif');$('#sClose').textContent=t('close');$('#sLogout').textContent=t('logout');$('#claimCat').textContent=t('claimCat');
+function buildSettings(){const vl=$('#verLbl');if(vl)vl.textContent='Version 12 · photos & videos';const gl=$('#guideLink');if(gl)gl.textContent=LANG==='tr'?'📖 Oyun rehberi':'📖 Game guide (Turkish)';$('#sTitle').textContent='⚙️ '+t('settings');$('#sSkyL').textContent='🌅 '+t('sky');$('#sSkyHint').textContent=t('skyHint');$('#sColorL').textContent='🐱 '+t('color');$('#sNotifL').textContent='🔔 '+t('notif');$('#sClose').textContent=t('close');$('#sLogout').textContent=t('logout');$('#claimCat').textContent=t('claimCat');
   buildColorPick($('#colorPick2'),profile.color,c=>{profile.color=c;me.color=c;store.set('profile',profile);playerRef&&playerRef.update({color:c})});buildSky();updateNotifBtn()}
 $('#skyIn').onchange=e=>{roomRef&&roomRef.child('settings/sky').set(e.target.value)};
 $('#notifBtn').onclick=()=>{if('Notification' in window)Notification.requestPermission().then(updateNotifBtn)};
@@ -2731,7 +2732,7 @@ function mtt(en,tr){return LANG==='tr'?tr:en}
 $('#photoBtn').onclick=()=>{ac();$('#fileIn').value='';$('#fileIn').click()};
 $('#fileIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
  try{if(f.type.startsWith('video/'))await sendVideo(f);else if(f.type.startsWith('image/')||/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name))await sendPhoto(f);else toast('📎 '+mtt('Only photos and videos','Sadece fotoğraf ve video'))}
- catch(err){console.warn(err);mediaBusy(null);toast('⚠️ '+mtt("Couldn't send that file",'Dosya gönderilemedi'))}};
+ catch(err){console.warn(err);mediaBusy(null);toast('⚠️ '+mtt("Couldn't send that file",'Dosya gönderilemedi')+' ('+String(err&&err.message||err).slice(0,80)+')')}};
 function mediaBusy(txt){const el=$('#mediaBusy');if(!txt){el.classList.add('hidden');return}el.textContent=txt;el.classList.remove('hidden')}
 function loadImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>res({im,u});im.onerror=()=>rej(new Error('img'));im.src=u})}
 function drawScaled(src,sw,sh,max,q){const k=Math.min(1,max/Math.max(sw,sh));const w=Math.max(1,Math.round(sw*k)),h=Math.max(1,Math.round(sh*k));const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);return{d:cv.toDataURL('image/jpeg',q),w,h}}
@@ -2740,18 +2741,20 @@ async function sendPhoto(f){mediaBusy('📷 '+mtt('Preparing photo…','Fotoğra
  const th=drawScaled(im,im.naturalWidth,im.naturalHeight,48,.5);URL.revokeObjectURL(u);await postMedia('photo',big.d,th.d,big.w,big.h,0)}
 function pickRecMime(){const c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm'];for(const m of c){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ''}
 function blobToData(b){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
-async function sendVideo(f){mediaBusy('🎬 '+mtt('Preparing video…','Video hazırlanıyor…'));const u=URL.createObjectURL(f);const v=document.createElement('video');v.src=u;v.playsInline=true;v.muted=false;v.preload='auto';v.setAttribute('playsinline','');
+async function sendVideo(f){mediaBusy('🎬 '+mtt('Preparing video…','Video hazırlanıyor…'));const u=URL.createObjectURL(f);const v=document.createElement('video');v.src=u;v.playsInline=true;v.muted=false;v.preload='auto';v.setAttribute('playsinline','');v.style.cssText='position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0';document.body.appendChild(v);setTimeout(()=>v.remove(),(MEDIA_MAXV+40)*1000);
  await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('video'));setTimeout(()=>rej(new Error('meta timeout')),15000)});
  const dur=v.duration||0;if(dur>MEDIA_MAXV+.5){URL.revokeObjectURL(u);mediaBusy(null);toast('⏱️ '+mtt(`Videos can be up to ${MEDIA_MAXV} seconds`,`Videolar en fazla ${MEDIA_MAXV} saniye olabilir`));return}
  const W0=v.videoWidth||640,H0=v.videoHeight||360;
  // small files go as they are
- if(f.size<3.2e6){const d=await blobToData(f);v.currentTime=Math.min(.3,dur/2);await new Promise(r=>{v.onseeked=r;setTimeout(r,2000)});const th=drawScaled(v,W0,H0,48,.5);URL.revokeObjectURL(u);await postMedia('video',d,th.d,W0,H0,dur);return}
+ if(f.size<3.2e6||(!pickRecMime()&&f.size<9e6)){const d=await blobToData(f);v.currentTime=Math.min(.3,dur/2);await new Promise(r=>{v.onseeked=r;setTimeout(r,2000)});const th=drawScaled(v,W0,H0,48,.5);URL.revokeObjectURL(u);await postMedia('video',d,th.d,W0,H0,dur);return}
  const mime=pickRecMime();if(!mime){URL.revokeObjectURL(u);mediaBusy(null);toast('⚠️ '+mtt('This browser cannot shrink videos — try a shorter clip','Bu tarayıcı videoyu küçültemiyor — daha kısa bir video dene'));return}
  const k=Math.min(1,540/Math.max(W0,H0));const w=Math.round(W0*k/2)*2,h=Math.round(H0*k/2)*2;const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
- const stream=cv.captureStream(30);let actx=null;try{actx=new (window.AudioContext||window.webkitAudioContext)();const srcN=actx.createMediaElementSource(v);const dst=actx.createMediaStreamDestination();srcN.connect(dst);dst.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
+ const stream=cv.captureStream(30);let actx=null;try{actx=new (window.AudioContext||window.webkitAudioContext)();const srcN=actx.createMediaElementSource(v);try{actx.resume()}catch(e){}const dst=actx.createMediaStreamDestination();srcN.connect(dst);dst.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:700000,audioBitsPerSecond:64000});const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
  v.currentTime=0;await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)});g.drawImage(v,0,0,w,h);const th=drawScaled(cv,w,h,48,.5);
- const done=new Promise(r=>rec.onstop=r);rec.start(500);await v.play();let raf;const step=()=>{g.drawImage(v,0,0,w,h);mediaBusy('🎬 '+mtt('Preparing video…','Video hazırlanıyor…')+' '+Math.round(100*v.currentTime/Math.max(dur,.1))+'%');if(!v.ended&&!v.paused)raf=requestAnimationFrame(step)};step();
+ let played=true;try{await v.play()}catch(e1){try{v.muted=true;await v.play()}catch(e2){played=false}}
+ if(!played){try{actx&&actx.close()}catch(e){}if(f.size<9e6){const d=await blobToData(f);URL.revokeObjectURL(u);await postMedia('video',d,th.d,W0,H0,dur);return}URL.revokeObjectURL(u);mediaBusy(null);toast('⚠️ '+mtt('This phone blocked the video — try a shorter clip','Telefon videoyu engelledi — daha kısa bir video dene'));return}
+ v.pause();v.currentTime=0;await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)});const done=new Promise(r=>rec.onstop=r);rec.start(500);try{await v.play()}catch(e){v.muted=true;await v.play()}let raf;const step=()=>{g.drawImage(v,0,0,w,h);mediaBusy('🎬 '+mtt('Preparing video…','Video hazırlanıyor…')+' '+Math.round(100*v.currentTime/Math.max(dur,.1))+'%');if(!v.ended&&!v.paused)raf=requestAnimationFrame(step)};step();
  await new Promise(r=>{v.onended=r;setTimeout(r,(dur+3)*1000)});cancelAnimationFrame(raf);rec.stop();await done;try{actx&&actx.close()}catch(e){}URL.revokeObjectURL(u);
  const blob=new Blob(chunks,{type:mime.split(';')[0]});if(blob.size>7.5e6){mediaBusy(null);toast('⚠️ '+mtt('Video is too big — try a shorter clip','Video çok büyük — daha kısa bir video dene'));return}
  await postMedia('video',await blobToData(blob),th.d,w,h,dur)}
@@ -2763,7 +2766,7 @@ function mediaThumbEl(id,m){const box=document.createElement('button');box.class
  box.onclick=e=>{e.stopPropagation();openMedia(m)};return box}
 async function openMedia(m){const ov=$('#mediaView'),body=$('#mvBody');ov.classList.remove('hidden');body.innerHTML='<div class="mvLoad">⏳</div>';
  let d=mediaCache.get(m.mid);if(!d){try{const s=await roomRef.child('media/'+m.mid+'/d').once('value');d=s.val();if(d)mediaCache.set(m.mid,d)}catch(e){}}
- if(ov.classList.contains('hidden'))return;if(!d){body.innerHTML=`<div class="mvLoad">⚠️ ${mtt('Could not load','Yüklenemedi')}</div>`;return}
+ if(ov.classList.contains('hidden'))return;if(!d){body.innerHTML=`<div class="mvLoad">⚠️ ${mtt('Could not load','Yüklenemedi')}<br><button id="mvRetry" style="margin-top:12px;border:0;border-radius:12px;padding:10px 16px;font-weight:900">🔁 ${mtt('Try again','Tekrar dene')}</button></div>`;$('#mvRetry').onclick=()=>openMedia(m);return}
  if(m.type==='video'){body.innerHTML='';const vv=document.createElement('video');vv.src=d;vv.controls=true;vv.autoplay=true;vv.playsInline=true;vv.setAttribute('playsinline','');body.appendChild(vv)}
  else{body.innerHTML='';const im=document.createElement('img');im.src=d;body.appendChild(im)}}
 function closeMedia(){const ov=$('#mediaView');ov.classList.add('hidden');$('#mvBody').innerHTML=''}

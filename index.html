@@ -185,6 +185,11 @@ body.gpOn #joy{display:none!important}
 #mvClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:20px;font-weight:900}
 .mvLoad{color:#fff;font-size:34px}
 #mediaBusy{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:55;background:rgba(30,20,40,.85);color:#fff;font-weight:900;border-radius:14px;padding:10px 16px}#mediaBusy.hidden{display:none}
+#emotes{z-index:20}
+@media (max-width:900px){#partyBar,#picBar,#raceBar{bottom:calc(64px + env(safe-area-inset-bottom));left:auto;right:calc(12px + env(safe-area-inset-right));transform:none}#partyBar button,#picBar button,#raceBar button{padding:10px 13px;font-size:14px}}
+#gestPop{position:absolute;left:0;bottom:calc(100% + 8px);display:grid;grid-template-columns:repeat(3,auto);gap:6px;padding:8px;border-radius:18px;background:rgba(255,248,240,.97);box-shadow:0 6px 20px rgba(0,0,0,.3)}#gestPop.hidden{display:none}
+#gestPop button{box-shadow:none!important;background:#fbeef4!important;min-width:64px}
+#updBar{position:fixed;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:70;border:0;border-radius:16px;padding:11px 18px;font-weight:900;font-size:15px;color:#fff;background:linear-gradient(135deg,#6bcf7f,#2fa86a);box-shadow:0 6px 18px rgba(0,0,0,.3);animation:gpPulse .9s infinite alternate}#updBar.hidden{display:none}
 #pubTyping{font-size:12px;font-style:italic;color:#8a6f86;padding:0 12px;height:0;overflow:hidden;transition:height .2s}#pubTyping.on{height:18px}
 #wheelBar{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;display:flex;gap:8px;z-index:13}#wheelBar button{border:0;border-radius:16px;padding:11px 16px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8fb1,#9b6bff);box-shadow:0 4px 14px rgba(0,0,0,.3)}#wheelBar #wCtl{background:linear-gradient(135deg,#ffd23f,#ff9f43);color:#3a2a3f}
 @media (max-width:900px){#wheelBar{bottom:118px}}
@@ -294,6 +299,7 @@ body.pano #chat,body.pano #pub{height:40%}
       <button id="sendBtn">➤</button>
     </div>
   </div>
+  <button id="updBar" class="hidden"></button>
   <div id="mediaView" class="hidden"><button id="mvClose">✕</button><div id="mvBody"></div></div><div id="mediaBusy" class="hidden"></div>
   <div id="pub" class="card closed">
     <div id="pubHead"><span>🌲 Forest Chat</span><button class="iconBtn" id="pubClose" style="width:32px;height:32px;font-size:15px;box-shadow:none">✕</button></div>
@@ -913,7 +919,13 @@ const toastSeen=new Map();function toast(s){const now=Date.now();if(toastSeen.ge
 function notify(body){try{if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('🐾 Sunset Paws',{body,tag:'ww'+body.slice(0,10)});n.onclick=()=>{window.focus();n.close()}}}catch(e){}}
 
 const EMOTES=[['dance','💃'],['sit','🪑'],['sleep','😴'],['wave','👋'],['love','❤️'],['kiss','😘'],['view','🌅']];
-function buildEmotes(){$('#emotes').innerHTML='';for(const [k,ic] of EMOTES){const b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<span>${ic}</span>${t(k)}`;b.onclick=()=>doEmote(k);$('#emotes').appendChild(b)}}
+function buildEmotes(){const e=$('#emotes');e.innerHTML='';const mk=(ic,lbl)=>{const b=document.createElement('button');b.innerHTML=`<span>${ic}</span>${lbl}`;return b};
+ const pop=document.createElement('div');pop.id='gestPop';pop.className='hidden';
+ for(const [k,ic] of EMOTES){if(k==='view')continue;const b=mk(ic,t(k));b.dataset.k=k;b.onclick=ev=>{ev.stopPropagation();doEmote(k);pop.classList.add('hidden')};pop.appendChild(b)}
+ const g=mk('🎭',LANG==='tr'?'Hareketler':'Gestures');g.id='gestBtn';g.onclick=ev=>{ev.stopPropagation();pop.classList.toggle('hidden')};
+ const sky=mk('🌅',t('view'));sky.dataset.k='view';sky.onclick=()=>doEmote('view');
+ e.appendChild(pop);e.appendChild(g);e.appendChild(sky)}
+document.addEventListener('pointerdown',ev=>{const p=$('#gestPop');if(p&&!p.classList.contains('hidden')&&!ev.target.closest('#emotes'))p.classList.add('hidden')});
 function updateEmoteBtns(){document.querySelectorAll('#emotes button').forEach(b=>b.classList.toggle('active',b.dataset.k===me.state))}
 function doEmote(k){ac();
   if(k==='view'){openPano(true);return}
@@ -1073,7 +1085,7 @@ function buildSky(){const sel=$('#skyIn');sel.innerHTML='';const opts=[['fast',t
   for(const [v,n] of opts){const op=document.createElement('option');op.value=v;op.textContent=n;sel.appendChild(op)}sel.value=skyMode;
   const own=isOwnerCat(me);sel.disabled=!own;$('#sSkyHint').textContent=own?t('skyHint'):t('onlyCreator')}
 function updateNotifBtn(){const b=$('#notifBtn');if(!('Notification' in window)){b.textContent='—';return}b.textContent=Notification.permission==='granted'?t('notifOn'):Notification.permission==='denied'?t('notifDenied'):t('notifAsk')}
-function buildSettings(){const vl=$('#verLbl');if(vl)vl.textContent='Version 12 · photos & videos';const gl=$('#guideLink');if(gl)gl.textContent=LANG==='tr'?'📖 Oyun rehberi':'📖 Game guide (Turkish)';$('#sTitle').textContent='⚙️ '+t('settings');$('#sSkyL').textContent='🌅 '+t('sky');$('#sSkyHint').textContent=t('skyHint');$('#sColorL').textContent='🐱 '+t('color');$('#sNotifL').textContent='🔔 '+t('notif');$('#sClose').textContent=t('close');$('#sLogout').textContent=t('logout');$('#claimCat').textContent=t('claimCat');
+function buildSettings(){const vl=$('#verLbl');if(vl)vl.textContent='Version '+APPV;const gl=$('#guideLink');if(gl)gl.textContent=LANG==='tr'?'📖 Oyun rehberi':'📖 Game guide (Turkish)';$('#sTitle').textContent='⚙️ '+t('settings');$('#sSkyL').textContent='🌅 '+t('sky');$('#sSkyHint').textContent=t('skyHint');$('#sColorL').textContent='🐱 '+t('color');$('#sNotifL').textContent='🔔 '+t('notif');$('#sClose').textContent=t('close');$('#sLogout').textContent=t('logout');$('#claimCat').textContent=t('claimCat');
   buildColorPick($('#colorPick2'),profile.color,c=>{profile.color=c;me.color=c;store.set('profile',profile);playerRef&&playerRef.update({color:c})});buildSky();updateNotifBtn()}
 $('#skyIn').onchange=e=>{roomRef&&roomRef.child('settings/sky').set(e.target.value)};
 $('#notifBtn').onclick=()=>{if('Notification' in window)Notification.requestPermission().then(updateNotifBtn)};
@@ -2772,6 +2784,12 @@ async function openMedia(m){const ov=$('#mediaView'),body=$('#mvBody');ov.classL
 function closeMedia(){const ov=$('#mediaView');ov.classList.add('hidden');$('#mvBody').innerHTML=''}
 $('#mvClose').onclick=closeMedia;$('#mediaView').onclick=e=>{if(e.target.id==='mediaView')closeMedia()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedia()});
+
+
+/* ===== update checker ===== */
+const APPV=13;
+async function checkUpdate(){if(location.protocol==='file:')return;try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV){const b=$('#updBar');b.textContent='🔄 '+(LANG==='tr'?'Yeni sürüm var — güncellemek için dokun':'Update available — tap to refresh');b.classList.remove('hidden');b.onclick=()=>location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
+setTimeout(checkUpdate,6000);setInterval(checkUpdate,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
 genWorld();addWheel();addPicnic();addTrack();spawnAnimals();for(const an of animals){if(Math.hypot((an.x-TKX)/TKA,(an.y-TKY)/TKB)<1.6){an.x=TKX-TKA*2;an.y=TKY+(Math.random()-.5)*200;if(an.hx!=null){an.hx=an.x;an.hy=an.y}}if(an.hx!=null&&Math.hypot(an.hx-PTX,an.hy-PTY)<170){an.hx+=an.hx<PTX?-170:170}if(Math.hypot(an.x-PTX,an.y-PTY)<120){an.x+=an.x<PTX?-150:150}}addMoreTreasure();CHESTS.forEach(ch=>ents.push(ch));initTreasure();renderGround();paintTrack(ground.getContext('2d'));resize();boot();requestAnimationFrame(frame);
 </script>

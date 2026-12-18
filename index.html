@@ -175,6 +175,7 @@ body.gpOn #joy{display:none!important}
 .sea button,.sea i{aspect-ratio:1;border:0;border-radius:5px;background:linear-gradient(180deg,#5d9cf0,#3b78d8);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:min(18px,4.5vw);color:#fff;padding:0}
 .sea.small i{font-size:10px}.sea button.hit,.sea i.hit{background:#ff8a5a}.sea button.sunk{background:#c0392b}.sea button.miss,.sea i.miss{background:#9cc3f5;color:#2a5fb8;font-weight:900}.sea i.ship{background:#6a6774}.sea i.ship.hit{background:#e5484d}.sea .lst{box-shadow:0 0 0 2px #ffd23f}
 @media (min-width:901px){#gp{left:12px;transform:none;top:96px;max-height:calc(100vh - 190px)}}
+#olderBtn{display:block;margin:6px auto 10px;border:0;border-radius:14px;padding:8px 14px;font-weight:800;font-size:13px;background:#f1e6ee;color:#6a5066}
 #pubTyping{font-size:12px;font-style:italic;color:#8a6f86;padding:0 12px;height:0;overflow:hidden;transition:height .2s}#pubTyping.on{height:18px}
 #wheelBar{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;display:flex;gap:8px;z-index:13}#wheelBar button{border:0;border-radius:16px;padding:11px 16px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8fb1,#9b6bff);box-shadow:0 4px 14px rgba(0,0,0,.3)}#wheelBar #wCtl{background:linear-gradient(135deg,#ffd23f,#ff9f43);color:#3a2a3f}
 @media (max-width:900px){#wheelBar{bottom:118px}}
@@ -982,6 +983,16 @@ function renderMsg(id,m){
   const meta=document.createElement('div');meta.className='meta';meta.textContent=(isMe?'':m.name+' · ')+(m.ts?new Date(m.ts).toLocaleTimeString(LANG==='tr'?'tr-TR':'en-US',{hour:'numeric',minute:'2-digit'}):'');el.appendChild(meta);
   if(m.reactions){const r=document.createElement('div');r.className='reacts';r.textContent=Object.values(m.reactions).join('');el.appendChild(r);el.classList.add('hasReact')}
 }
+
+/* ===== older messages: nothing is ever deleted; load further back on demand ===== */
+let olderDone=false,olderBusy=false;
+function olderBtn(){const list=$('#msgs');let b=$('#olderBtn');if(olderDone||msgs.length<300){if(b)b.remove();return}
+ if(!b){b=document.createElement('button');b.id='olderBtn';b.onclick=loadOlder}b.textContent='⬆️ '+(LANG==='tr'?'Eski mesajları yükle':'Load older messages');if(list.firstChild!==b)list.insertBefore(b,list.firstChild)}
+function loadOlder(){if(olderBusy||!msgs.length||!roomRef)return;olderBusy=true;const b=$('#olderBtn');if(b)b.textContent='…';const first=msgs[0]._id;
+ roomRef.child('messages').orderByKey().endAt(first).limitToLast(201).once('value',s=>{const older=[];s.forEach(c=>{if(c.key!==first){const m=c.val();m._id=c.key;older.push(m)}});
+  if(older.length<200)olderDone=true;if(older.length){const list=$('#msgs'),h0=list.scrollHeight,t0=list.scrollTop;const all=older.concat(msgs);
+   list.innerHTML='';msgEls.clear();msgs.length=0;for(const m of all){msgs.push(m);renderMsg(m._id,m)}renderSeen();list.scrollTop=list.scrollHeight-h0+t0}
+  olderBusy=false;olderBtn()})}
 function renderSeen(){let s=$('#seenLbl');if(s)s.remove();
   let last=null;for(let i=msgs.length-1;i>=0;i--)if(msgs[i].uid===uid){last=msgs[i];break}
   if(last&&otherSeen>=last.ts&&msgs[msgs.length-1]===last){s=document.createElement('div');s.id='seenLbl';s.className='seen';s.textContent='✓✓ '+t('seen');$('#msgs').appendChild(s)}}
@@ -1024,14 +1035,13 @@ async function connect(){
   roomRef.child('settings/sky').on('value',s=>{const prevM=skyMode,nv=s.val()||profile.tz||'fast';skyMode=nv;buildSky();if(window.__skyInit&&prevM!==nv&&!isOwnerCat(me)&&/^fix:(stars|sunset|sunrise)$/.test(nv)){sfx.chime();toast(nv==='fix:stars'?'✨ '+tt('Stargazing time — tap 🌅 Sky to look up together','Yıldız izleme zamanı — birlikte bakmak için 🌅 Gökyüzü\'ne dokun'):(nv==='fix:sunset'?'🌇 ':'🌅 ')+tt('The sun is moving — tap 🌅 Sky to watch together','Güneş hareket ediyor — birlikte izlemek için 🌅 Gökyüzü\'ne dokun'))}window.__skyInit=1});
   roomRef.child('wish').on('value',s=>{const w=s.val();if(w&&w.by!==uid&&Date.now()+serverOff-w.t<20000&&w.t>joinTs-5000){sfx.chime();toast('💫 '+tt('Your friend made a wish on a shooting star','Arkadaşın bir kayan yıldıza dilek tuttu'))}});
   roomRef.child('seen').on('value',s=>{const v=s.val()||{};otherSeen=0;for(const k in v)if(k!==uid)otherSeen=Math.max(otherSeen,v[k]);renderSeen()});
-  const q=roomRef.child('messages').limitToLast(300);
+  const q=roomRef.child('messages').limitToLast(300);setTimeout(olderBtn,2500);
   q.on('child_added',s=>{const m=s.val();m._id=s.key;msgs.push(m);renderMsg(s.key,m);onMsgExtra(m);
     const fresh=(m.ts||0)>joinTs+serverOff-3000;
     if(m.uid!==uid&&fresh){
       if(m.type==='meow'){sfx.meow();shake=1;const o=disp[m.uid];if(o)parts.push({x:o.x,y:o.y-50,vx:0,vy:-20,life:2,ch:'🐱💬',sz:22});toast('🐱 Meow!')}
       else blackMeow();
       const tx=m.type==='text'?(msgText(m).show||m.text):m.text;bubbles[m.uid]={text:tx,t:performance.now()};
-      if(m.type==='text'&&/❤|💕|💖|💗|😘|😍|🥰|love|seviyorum|aşk/i.test(m.text)&&disp[m.uid])burst(disp[m.uid].x,disp[m.uid].y,'love');
       if(!chatOpen||document.hidden){unread++;updateBadge()}
       if(document.hidden)notify('🐱 Meow!');
     }
